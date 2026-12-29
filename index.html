@@ -887,14 +887,24 @@ function showAuthOverlay(){
 }
 function hideAuthOverlay(){ mostraTela(); $('#auth-overlay').style.display='none'; }
 
+// Tela própria em vez de prompt(): navegadores dentro de outros apps bloqueiam a janelinha
+function perguntaNome(){
+  showAuthOverlay();
+  const mostra=q=>['login','reg','nome'].forEach(i=>$('#auth-'+i+'-panel').style.display=i===q?'':'none');
+  mostra('nome'); document.title='Nome do estabelecimento | Agenda Salão';
+  return new Promise(ok=>{
+    const fim=v=>{ if(!v) mostra('login'); $('#al-go').disabled=false; ok(v); };
+    $('#an-go').onclick=()=>{ const v=$('#an-nome').value.trim(); if(!v){ toast('Informe o nome do estabelecimento',true); return; } if(!$('#an-aceite').checked){ toast('Aceite os termos para continuar',true); return; } $('#an-go').disabled=true; fim(v); };
+    $('#an-sair').onclick=()=>fim('');
+  });
+}
 async function loadSalonData(){
   const cfgRef=fb.doc(fb.db,'saloes',currentSalonId,'config','main');
   const snap=await fb.getDoc(cfgRef);
   if(!snap.exists() && !isOwnerMode) throw Object.assign(new Error('Salão não encontrado'),{code:'app/link-invalido'});
   let ini=snap.exists()?snap.data():null;
   if(!ini && !nomeNovoSalao){   // conta sem estabelecimento (ex.: conta de cliente): não cria salão sem perguntar
-    mostraTela();
-    const n=(prompt('Esta conta ainda não tem um estabelecimento. Se você é cliente, cancele e use o link do seu salão.\n\nPara criar um estabelecimento, digite o nome:')||'').trim();
+    const n=await perguntaNome();
     if(!n){ await fb.signOut(fb.auth); throw new Error('conta sem estabelecimento'); }
     nomeNovoSalao=n;
   }
@@ -2136,6 +2146,18 @@ function refreshAll(){
         <button class="btn" id="ar-go">Criar minha conta</button>
       </div>
       <div class="auth-pe"><button class="auth-link" id="ar-to-login">Já tenho conta</button></div>
+    </div>
+    <div id="auth-nome-panel" style="display:none">
+      <h1>Falta o nome do seu salão</h1>
+      <p class="auth-sub">Sua conta já existe, mas ainda não tem um estabelecimento. Se você é cliente, saia e use o link do seu salão.</p>
+      <div class="auth-form">
+        <label class="fld" for="an-nome">Nome do estabelecimento</label>
+        <input id="an-nome" maxlength="80" autocomplete="organization" placeholder="Ex.: Studio Centro" />
+        <label class="auth-aceite"><input type="checkbox" id="an-aceite" /> <span>Li e aceito os <a href="termos.html" target="_blank">termos de uso</a> e a <a href="privacidade.html" target="_blank">política de privacidade</a></span></label>
+        <p class="auth-erro" role="alert"></p>
+        <button class="btn" id="an-go">Continuar</button>
+      </div>
+      <div class="auth-pe"><button class="auth-link" id="an-sair">Sair da conta</button></div>
     </div>
   </div>
 </div>
