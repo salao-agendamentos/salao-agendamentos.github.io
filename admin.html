@@ -1,0 +1,84 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Administração | Agenda Salão</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet"><link rel="stylesheet" href="paginas.css">
+<style>
+main{max-width:1100px;margin:0 auto;padding:24px 18px 80px} h1{font-size:28px;letter-spacing:-.02em} button,input,select{font:inherit}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.b{border:1px solid var(--mata);background:var(--branco);color:var(--mata);border-radius:6px;padding:7px 12px;font-size:14px;font-weight:600;cursor:pointer}.b:disabled{opacity:.5}
+.b.p{background:var(--mata);color:#fff}.b.r{border-color:#a3263f;color:#a3263f}
+.nums{display:flex;flex-wrap:wrap;gap:10px 34px;padding:14px 0;border-block:2px solid var(--tinta);margin-bottom:16px}.nums b{display:block;font-size:26px;line-height:1.1}.nums span{font-size:14px}
+.saude{padding:12px 14px;margin-bottom:18px;background:#d6ebe1;font-size:15px}.saude.ruim{background:#ffd9d9}
+.filtro{display:flex;gap:10px;margin-bottom:8px;flex-wrap:wrap}.filtro input,.filtro select,#login input{padding:9px 11px;border:1px solid var(--linha);border-radius:6px;background:#fff;min-width:0}.filtro input{flex:1 1 220px}
+.linha{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1.2fr) auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--linha)}
+.linha small{display:block;font-size:14px;color:#3f5c55;overflow-wrap:anywhere}.ac{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.st{font-weight:600}.st.mal{color:#a3263f}.st.at{color:#8a5a00}
+@media(max-width:760px){.linha{grid-template-columns:1fr}.ac{justify-content:flex-start}}
+#login{max-width:360px;margin:12vh auto;display:grid;gap:12px}#aviso{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:11px 18px;border-radius:6px;display:none;max-width:90vw}
+</style></head><body><main>
+<form id="login" hidden><h1>Administração</h1><p>Entre com a sua conta de administrador.</p><input id="em" type="email" autocomplete="username" placeholder="E-mail" aria-label="E-mail" required><input id="pw" type="password" autocomplete="current-password" placeholder="Senha" aria-label="Senha" required><button class="b p">Entrar</button></form>
+<section id="app" hidden><div class="topo"><h1>Salões</h1><div><a class="b" href="index.html?entrar=1" style="text-decoration:none">Minha agenda</a> <button class="b" id="sair">Sair</button></div></div>
+<div class="saude" id="saude"></div><div class="nums" id="nums"></div>
+<div class="filtro"><input id="busca" placeholder="Buscar por nome ou e-mail" aria-label="Buscar"><select id="filtro" aria-label="Situação"><option value="">Todas as situações</option><option value="definir">Definir prazo</option><option value="vence">Vence em 5 dias</option><option value="teste">Em teste</option><option value="mensal">Pagantes</option><option value="parado">Bloqueados ou vencidos</option></select></div>
+<div id="lista"></div></section><p id="carga">Carregando…</p></main><div id="aviso" role="status"></div>
+<script src="config.js"></script>
+<script type="module">
+const V='https://www.gstatic.com/firebasejs/10.12.2/', C=window.AGENDA||{}, DIA=864e5;
+const [A,F,U]=await Promise.all(['app','firestore','auth'].map(m=>import(V+'firebase-'+m+'.js')));
+const app=A.initializeApp({apiKey:"AIzaSyA_GQ_K0M0seFJ1CHZjX8cPEc60e4tlD2o",authDomain:"agenda-salao-a90c3.firebaseapp.com",projectId:"agenda-salao-a90c3",appId:"1:363095845164:web:db861255dca166a8eda489"});
+if(C.recaptchaKey){ const k=await import(V+'firebase-app-check.js'); k.initializeAppCheck(app,{provider:new k.ReCaptchaEnterpriseProvider(C.recaptchaKey),isTokenAutoRefreshEnabled:true}); }
+const db=F.getFirestore(app), auth=U.getAuth(app), $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), dt=ms=>ms?new Date(ms).toLocaleDateString('pt-BR'):'—';
+const real=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const aviso=t=>{ const a=$('#aviso'); a.textContent=t; a.style.display='block'; clearTimeout(a.t); a.t=setTimeout(()=>a.style.display='none',3500); };
+const tela=q=>['login','app','carga'].forEach(i=>$('#'+i).hidden=i!==q);
+let assin={}, info={}, robo=null, para=[];
+$('#login').onsubmit=async e=>{ e.preventDefault(); try{ await U.signInWithEmailAndPassword(auth,$('#em').value.trim(),$('#pw').value); }catch(x){ aviso('E-mail ou senha incorretos'); } };
+$('#sair').onclick=()=>U.signOut(auth); $('#busca').oninput=$('#filtro').onchange=()=>desenha();
+U.onAuthStateChanged(auth,async u=>{
+  para.forEach(f=>f()); para=[];
+  if(!u){ tela('login'); return; }
+  let ok=false; try{ ok=(await F.getDoc(F.doc(db,'admins',u.uid))).exists(); }catch(e){}
+  if(!ok){ tela('carga'); $('#carga').innerHTML='Esta conta não é de administrador.<br>Para liberar: Firebase → Firestore → crie a coleção <b>admins</b> com um documento de código <b>'+esc(u.uid)+'</b>.<br><br><button class="b" id="s2">Sair</button>'; $('#s2').onclick=()=>U.signOut(auth).then(()=>location.reload()); return; }
+  tela('app'); const falha=()=>aviso('Falha ao carregar. Recarregue a página.');
+  para=[F.onSnapshot(F.collection(db,'assinaturas'),q=>{ assin=Object.fromEntries(q.docs.map(d=>[d.id,d.data()])); desenha(); },falha),
+        F.onSnapshot(F.collection(db,'admin_saloes'),q=>{ info=Object.fromEntries(q.docs.map(d=>[d.id,d.data()])); desenha(); },falha),
+        F.onSnapshot(F.doc(db,'sistema','robo'),d=>{ robo=d.exists()?d.data():null; saude(); },falha)];
+  setInterval(saude,60000);
+});
+function saude(){
+  const el=$('#saude'), min=robo?Math.round((Date.now()-robo.ultimaMs)/60000):null, ruim=min===null||min>60;
+  el.className='saude'+(ruim||robo?.falhas?' ruim':'');
+  el.textContent=min===null?'O robô ainda não rodou com a versão nova.':(ruim?'Robô parado: ':'Robô funcionando: ')+'última rodada há '+(min<120?min+' min':Math.round(min/60)+' h')+'.'
+    +(robo.falhas?' A última rodada teve falha; veja a aba Actions no GitHub.':'')+(robo.backupLigado?' Última cópia de segurança: '+dt(robo.backupMs)+'.':' Cópia de segurança desligada.')+(robo.pixLigado?'':' Pix automático desligado.');
+}
+function situacao(a){
+  const r=a.validadeMs?a.validadeMs-Date.now():null;
+  if(a.ativo===false) return ['parado','Bloqueado','mal'];
+  if(a.plano==='cortesia') return ['cortesia','Cortesia, sem prazo',''];
+  if(!a.validadeMs) return ['definir','Definir prazo','at'];
+  if(r<-3*DIA) return ['parado','Vencido em '+dt(a.validadeMs),'mal'];
+  return [a.plano==='teste'?'teste':'mensal',(a.plano==='teste'?'Teste até ':'Pago até ')+dt(a.validadeMs),r<5*DIA?'at':''];
+}
+function desenha(){
+  const b=$('#busca').value.toLowerCase(), f=$('#filtro').value;
+  const l=Object.entries(assin).map(([id,a])=>({id,a,i:info[id]||{},s:situacao(a)}));
+  const pag=l.filter(x=>x.s[0]==='mensal').length, vence=x=>x.a.validadeMs&&x.s[0]!=='parado'&&x.a.validadeMs-Date.now()<5*DIA;
+  $('#nums').innerHTML=[[l.length,'salões'],[pag,'pagantes'],[l.filter(x=>x.s[0]==='teste').length,'em teste'],[l.filter(vence).length,'vencem em 5 dias'],[real(pag*(C.preco||0)),'receita mensal']].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('');
+  const v=l.filter(x=>(!f||(f==='vence'?vence(x):x.s[0]===f))&&(!b||((x.i.nome||'')+(x.i.email||'')).toLowerCase().includes(b))).sort((x,y)=>(x.a.validadeMs||0)-(y.a.validadeMs||0));
+  $('#lista').innerHTML=v.map(x=>`<div class="linha"><div><b>${esc(x.i.nome||'Salão novo')}</b><small>${esc(x.i.email||'Os dados aparecem na próxima rodada diária do robô')}</small><small><a href="index.html?s=${esc(x.id)}" target="_blank">Abrir página</a></small></div>
+    <div><span class="st ${x.s[2]}">${esc(x.s[1])}</span><small>${x.i.agendamentos30d??'—'} agendamentos recentes e futuros</small><small>Cliente desde ${dt(x.i.criadoMs||x.a.criadoMs)}</small></div>
+    <div class="ac"><button class="b p" data-a="pagou" data-id="${esc(x.id)}">Recebi o pagamento</button><button class="b" data-a="teste" data-id="${esc(x.id)}">+14 dias grátis</button>${x.a.plano==='cortesia'?'':`<button class="b" data-a="cortesia" data-id="${esc(x.id)}">Cortesia</button>`}<button class="b r" data-a="${x.a.ativo===false?'libera':'bloqueia'}" data-id="${esc(x.id)}">${x.a.ativo===false?'Desbloquear':'Bloquear'}</button></div></div>`).join('')||'<p style="padding:24px 0">Nenhum salão nessa situação.</p>';
+  $('#lista').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>acao(b));
+}
+async function acao(b){
+  const id=b.dataset.id, a=assin[id], nome=info[id]?.nome||'este salão', base=Math.max(Date.now(),a.validadeMs||0), ref=F.doc(db,'assinaturas',id);
+  const op={pagou:['Registrar pagamento de '+real(C.preco||0)+' e liberar '+nome+' por mais 30 dias?',{plano:'mensal',ativo:true,validadeMs:base+30*DIA}],
+    teste:['Dar mais 14 dias grátis para '+nome+'?',{plano:'teste',ativo:true,validadeMs:base+14*DIA}],
+    cortesia:['Deixar '+nome+' ativo sem prazo e sem cobrança?',{plano:'cortesia',ativo:true,validadeMs:0}],
+    bloqueia:['Bloquear '+nome+'? Os clientes não conseguem agendar e os lembretes param.',{ativo:false}],
+    libera:['Desbloquear '+nome+'?',{ativo:true}]}[b.dataset.a];
+  if(!confirm(op[0])) return; b.disabled=true;
+  try{ const l=F.writeBatch(db); l.set(ref,op[1],{merge:true});
+    if(b.dataset.a==='pagou') l.set(F.doc(db,'assinaturas',id,'pagamentos','manual-'+Date.now()),{valor:C.preco||0,em:Date.now(),origem:'manual'});
+    await l.commit(); aviso('Salvo'); }catch(e){ b.disabled=false; aviso('Não foi possível salvar'); }
+}
+</script></body></html>

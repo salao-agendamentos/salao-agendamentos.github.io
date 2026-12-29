@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Termos de uso | Agenda Salão</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet"><link rel="stylesheet" href="paginas.css"></head><body><main class="texto">
+<a href="conheca.html">Agenda Salão</a>
+<h1>Termos de uso</h1>
+<p>Vigentes desde 28 de dezembro de 2026.</p>
+<p>Estes termos valem para o estabelecimento que cria uma conta no Agenda Salão, mantido por <span data-c="responsavel"></span><span data-c="documento"></span>. Ao criar a conta, você concorda com eles.</p>
+<h2>O que o serviço faz</h2>
+<p>O Agenda Salão oferece uma página de agendamento, uma agenda para a equipe, lembretes automáticos e um painel de resultados. O lembrete ajuda a reduzir faltas, mas não garante o comparecimento do cliente.</p>
+<h2>Teste grátis e mensalidade</h2>
+<ul><li>A conta nova tem <span data-c="diasTeste"></span> dias grátis, sem pedir cartão.</li><li>Depois, a mensalidade é de <span data-c="preco"></span>, paga por Pix a cada 30 dias.</li><li>Sem pagamento até 3 dias depois do vencimento, o agendamento online e os lembretes ficam pausados. Seus dados continuam guardados e voltam a funcionar com o pagamento.</li><li>Mudança de preço será avisada com pelo menos 30 dias de antecedência.</li></ul>
+<h2>Cancelamento</h2>
+<p>Não há fidelidade nem multa. Para cancelar, basta não pagar a próxima mensalidade ou escrever para <span data-c="email"></span>. Você pode desistir em até 7 dias depois do primeiro pagamento e receber o valor de volta. Se quiser, apagamos seus dados quando você pedir.</p>
+<h2>Sua responsabilidade</h2>
+<ul><li>Manter serviços, preços e horários corretos.</li><li>Cuidar da sua senha.</li><li>Atender os clientes e resolver com eles questões sobre o atendimento.</li><li>Usar os dados dos clientes só para o atendimento, respeitando a <a href="privacidade.html">política de privacidade</a> e a LGPD.</li><li>Não usar o sistema para enviar propaganda não solicitada, golpes ou conteúdo ilegal.</li></ul>
+<h2>Nossa responsabilidade</h2>
+<p>Cuidamos para que o sistema fique disponível e seguro, mas ele depende de internet e de serviços de terceiros, e pode haver interrupções. Recomendamos conferir a agenda no começo do dia. Nada nestes termos afasta direitos garantidos por lei.</p>
+<h2>Bloqueio</h2>
+<p>Podemos suspender contas usadas para fraude, abuso ou atividade ilegal. Sempre que possível, avisaremos antes.</p>
+<h2>Mudanças e contato</h2>
+<p>Se estes termos mudarem, avisaremos pelo sistema ou por e-mail. Dúvidas: <span data-c="email"></span>. Vale a lei brasileira.</p>
+</main><script src="config.js"></script><script>
+document.querySelectorAll("[data-c]").forEach(function(e){var c=window.AGENDA||{},k=e.dataset.c,v=c[k];
+ if(k==="preco")v=Number(c.preco).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+ if(k==="documento"){e.textContent=v?" ("+v+")":"";return}
+ if(v)e.textContent=v;else{e.textContent="[a preencher]";e.className="falta"}});
+</script></body></html>

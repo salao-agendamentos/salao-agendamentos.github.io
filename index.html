@@ -4,6 +4,11 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Agendamento online</title>
+<meta name="description" content="Agende seu horário online em poucos toques, sem baixar aplicativo." />
+<meta name="theme-color" content="#c0788a" />
+<meta property="og:title" content="Agendamento online" />
+<meta property="og:description" content="Escolha o serviço, o dia e o horário. Sem baixar aplicativo." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet" />
@@ -103,6 +108,7 @@
   .card{background:linear-gradient(180deg,var(--surface),var(--bg-2));border:1px solid var(--line);
     border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
   .grid{display:grid;gap:18px}
+  .grid>*{min-width:0}   /* a faixa de datas não pode alargar a página no celular */
   .muted{color:var(--muted)}
   .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;
     font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
@@ -175,7 +181,7 @@
   .btn-green:hover{background:var(--green-bright)}
   .btn-ghost{background:transparent;color:var(--cream);border:1px solid var(--line-2)}
   .btn-ghost:hover{border-color:var(--brass);color:var(--brass-bright)}
-  .btn-danger{background:var(--red-dim);color:#e89c91;border:1px solid var(--red)}
+  .btn-danger{background:var(--red-dim);color:var(--red-texto,#a13f3f);border:1px solid var(--red)}
   .btn-danger:hover{background:var(--red);color:#fff}
   .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
   .btn-sm{font-size:13px;padding:7px 13px;border-radius:8px;letter-spacing:.6px}
@@ -293,6 +299,8 @@
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   #toast.err{background:var(--red);color:#fff}
 
+  [role=button]:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+  .slots .empty{grid-column:1/-1}
   .empty{text-align:center;color:var(--muted-2);padding:40px 20px;font-style:italic}
   .demo-note{font-size:11.5px;color:var(--muted-2);margin-top:10px;text-align:center}
   hr.div{border:none;border-top:1px solid var(--line);margin:22px 0}
@@ -300,9 +308,38 @@
     background:var(--surface);color:var(--muted);font-size:12px;cursor:pointer;transition:.15s;user-select:none}
   .spec-chip:hover{border-color:var(--brass)}
   .spec-chip.on{background:var(--surface-3);border-color:var(--brass);color:var(--cream);font-weight:600}
+  /* abertura: nada aparece com a cor errada */
+  body.carregando{background:var(--bg-splash,#f4f4f5);background-image:none}
+  body.carregando>*:not(#splash){visibility:hidden!important}
+  #splash{display:none}
+  body.carregando #splash{display:grid;place-items:center;position:fixed;inset:0;z-index:500}
+  #splash i{width:38px;height:38px;border-radius:50%;border:3px solid rgba(128,128,128,.25);border-top-color:var(--brass-splash,#8a8a8f);animation:gira .8s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
+  .app-aviso{display:none;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--brass);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:18px;font-size:14px}
+  .app-aviso .btn{margin:10px 8px 0 0}
+  .meu-ag{border:1px solid var(--line-2);border-radius:11px;padding:12px 14px;margin-bottom:10px;background:var(--surface)}
 </style>
+<link rel="apple-touch-icon" href="icon-180.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<script src="config.js"></script>
+<script>
+/* roda antes de desenhar a página: usa a cor já conhecida deste estabelecimento */
+(function(){
+  var s=new URLSearchParams(location.search).get('s'), app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  var novo=(window.AGENDA||{}).enderecoNovo, q=new URLSearchParams(location.search);
+  if(novo && /\.github\.io$/.test(location.hostname)){ location.replace(novo+location.search); return; }
+  try{
+    // visitante novo, sem link de salão: vai para a página de apresentação
+    if(!s && !app && !q.has('entrar') && !q.has('criar') && !localStorage.getItem('tema_dono')){ location.replace('conheca.html'); return; }
+    if(!s && app){ var u=localStorage.getItem('app_salao'); if(u){ location.replace('?s='+encodeURIComponent(u)); return; } }
+    var c=JSON.parse(localStorage.getItem('tema_'+(s||'dono'))||'null');
+    if(c){ var d=document.documentElement.style; d.setProperty('--bg-splash',c.bg); d.setProperty('--brass-splash',c.brass); }
+  }catch(e){}
+})();
+</script>
 </head>
-<body>
+<body class="carregando">
+<div id="splash" role="status" aria-label="Carregando"><i></i></div>
 <header class="top">
   <div class="pole"></div>
   <div class="wrap" style="padding-bottom:0">
@@ -310,7 +347,7 @@
       <div class="brand">
         <div class="mark">❀</div>
         <div>
-          <h1 class="brand-name">LUMIÈRE</h1>
+          <h1 class="brand-name">AGENDA SALÃO</h1>
           <div class="tag">agendamento online</div>
         </div>
       </div>
@@ -332,6 +369,9 @@
 <main>
 
   <div id="suspended-banner" style="display:none;background:var(--red-dim);border:1px solid var(--red);color:var(--red);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:18px;font-size:14px;text-align:center;font-weight:600"></div>
+
+  <div class="app-aviso" id="app-aviso"></div>
+  <div class="app-aviso" id="remarca-faixa"></div>
 
   <!-- ============ CLIENTE ============ -->
   <section class="panel active" id="panel-cliente">
@@ -509,8 +549,29 @@
       </div>
 
       <div class="card">
+        <div class="eyebrow">Agenda</div>
+        <h2 class="sec">Folgas e feriados</h2>
+        <div class="cfg-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+          <div><label class="fld" for="fg-quem">Quem</label><select id="fg-quem"></select></div>
+          <div><label class="fld" for="fg-de">Dia</label><input type="date" id="fg-de" /></div>
+          <div><label class="fld" for="fg-ate">Até (opcional)</label><input type="date" id="fg-ate" /></div>
+          <div><label class="fld" for="fg-hi">Das (opcional)</label><input type="time" id="fg-hi" /></div>
+          <div><label class="fld" for="fg-hf">Às</label><input type="time" id="fg-hf" /></div>
+          <div><label class="fld" for="fg-mot">Motivo</label><input id="fg-mot" maxlength="60" placeholder="Ex: férias" /></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><button class="btn btn-primary btn-sm" id="fg-add">Adicionar folga</button><button class="btn btn-ghost btn-sm" id="fg-fer">Incluir feriados nacionais</button></div>
+        <div id="fg-lista"></div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Conta</div>
+        <h2 class="sec">Minha assinatura</h2>
+        <div id="cfg-assin"></div>
+      </div>
+
+      <div class="card">
         <div class="eyebrow">Funcionamento</div>
-        <h2 class="sec">Horários da barbearia</h2>
+        <h2 class="sec">Horários de funcionamento</h2>
         <div class="cfg-grid">
           <div><label class="fld">Abre às</label><input type="time" id="cfg-open" /></div>
           <div><label class="fld">Fecha às</label><input type="time" id="cfg-close" /></div>
@@ -521,6 +582,9 @@
         </div>
         <label class="fld" style="margin-top:16px">Dias de funcionamento</label>
         <div class="day-toggle" id="cfg-days"></div>
+        <label class="fld" style="margin-top:18px">Agendamento e lembretes</label>
+        <label style="display:flex;gap:9px;align-items:center;font-size:14px;margin-bottom:8px;cursor:pointer"><input type="checkbox" id="cfg-vespera" style="width:18px;height:18px;padding:0;flex:none;appearance:auto;-webkit-appearance:auto" /> Enviar lembrete também na véspera</label>
+        <label style="display:flex;gap:9px;align-items:center;font-size:14px;cursor:pointer"><input type="checkbox" id="cfg-login" style="width:18px;height:18px;padding:0;flex:none;appearance:auto;-webkit-appearance:auto" /> Exigir conta do cliente para agendar (evita horário falso)</label>
         <hr class="div" />
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <button class="btn btn-primary btn-sm" id="cfg-save">Salvar ajustes</button>
@@ -582,6 +646,9 @@ const firebaseConfig = {
   messagingSenderId: "363095845164",
   appId: "1:363095845164:web:db861255dca166a8eda489"
 };
+/* Notificação no celular: Firebase Console → Configurações do projeto → Cloud Messaging →
+   Certificados push da Web → Gerar par de chaves → cole em config.js. Vazio = só e-mail. */
+const VAPID_KEY = (window.AGENDA||{}).vapidKey || "";
 const CLOUD = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
 let fb = null;                 // refs do Firestore quando online
 const myCreated = new Set();   // ids criados por este aparelho (evita auto-aviso)
@@ -624,7 +691,24 @@ const MON=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','de
 const pad=n=>String(n).padStart(2,'0');
 function t2m(t){ const p=String(t==null?'':t).split(':'); const h=Number(p[0]), m=Number(p[1]); return (isFinite(h)?h:0)*60+(isFinite(m)?m:0); }
 function m2t(m){ return pad(Math.floor(m/60))+':'+pad(m%60); }
-function brl(v){ return 'R$ '+ (Math.round(v)).toLocaleString('pt-BR'); }
+// mostra centavos só quando existem (49,90 não pode virar "R$ 50")
+function brl(v){ v=Math.round((Number(v)||0)*100)/100; const c=Number.isInteger(v)?0:2; return 'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:c,maximumFractionDigits:c}); }
+// Neutraliza HTML em QUALQUER texto digitado por terceiros antes de ir pra tela
+function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+// Início em milissegundos no fuso do salão (Brasília, sem horário de verão), não no do aparelho do cliente
+function tsBrasilia(data,min){ return Date.parse(data+'T00:00:00-03:00')+min*60000; }
+// Normaliza o que vem do banco: um registro malformado não pode derrubar a agenda
+function limpaAg(a){
+  const txt=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+  const num=v=>Number.isFinite(Number(v))?Number(v):0;
+  return {...a, barbeiroId:txt(a.barbeiroId,80), data:/^\d{4}-\d{2}-\d{2}$/.test(a.data)?a.data:'1970-01-01',
+    inicio:num(a.inicio), dur:num(a.dur), val:num(a.val), cliente:txt(a.cliente,80), tel:txt(a.tel,30), email:txt(a.email,120),
+    status:['agendado','concluido','cancelado'].includes(a.status)?a.status:'agendado',
+    servicos:(Array.isArray(a.servicos)?a.servicos:[]).slice(0,30).map(s=>({nome:txt(s&&s.nome,80),dur:num(s&&s.dur),val:num(s&&s.val)}))};
+}
+// Deixa um <div> clicável também pelo teclado / leitor de tela
+function acessivel(el,ligado){ el.setAttribute('role','button'); el.tabIndex=0; if(ligado!=null) el.setAttribute('aria-pressed',String(!!ligado)); }
+document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[role=button]')){ e.preventDefault(); e.target.click(); } });
 function brlc(v){ return 'R$ '+ v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
 function dstr(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
 function parseD(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
@@ -637,6 +721,12 @@ function toast(msg,err){
   clearTimeout(t._t); t._t=setTimeout(()=>t.className=err?'err':'',2600);
 }
 
+// Conta nova: começa com 1 profissional genérico (e não com pessoas fictícias agendáveis pelo público)
+function novoSalao(nome){
+  const d=defaultDB(); d.config.nomeSalao=nome||'';
+  d.barbeiros=[{id:'b1',nome:'Profissional 1',funcao:'',servicos:[]}];
+  return {config:d.config,servicos:d.servicos,barbeiros:d.barbeiros};
+}
 /* ===================== DADOS DEMO ===================== */
 function seedDemo(){
   const nomes=['João','Pedro','Lucas','Marcos','André','Felipe','Bruno','Caio','Diego','Rafael','Thiago','Gustavo','Vitor','Igor','Murilo','Eduardo','Ricardo','Paulo','Carlos','Henrique'];
@@ -687,15 +777,33 @@ function slimOf(a){ return { barbeiroId:a.barbeiroId, data:a.data, inicio:a.inic
 function agDoc(id){ return fb.doc(fb.db,'saloes',currentSalonId,'agendamentos',id); }
 function ocDoc(id){ return fb.doc(fb.db,'saloes',currentSalonId,'ocupados',id); }
 
-async function dataAdd(appt){
+function horarioOcupado(){ const e=new Error('Esse horário acabou de ser reservado. Escolha outro.'); e.code='app/ocupado'; return e; }
+async function dataAdd(appt, antigo=null){
   if(CLOUD){
     const {id,...rest}=appt;
-    const ref=fb.doc(await aCol());            // gera um id novo
-    const batch=fb.writeBatch(fb.db);
-    batch.set(ref, rest);                       // dados completos (privados, só do dono)
-    batch.set(ocDoc(ref.id), slimOf(appt));     // só o horário ocupado (público)
-    await batch.commit();
-    myCreated.add(ref.id); return ref.id;
+    // 1) confere no SERVIDOR se o período continua livre
+    const qs=await fb.getDocsFromServer(fb.query(await oCol(), fb.where('data','==',appt.data)));
+    const bate=qs.docs.filter(d=>d.id!==antigo?.id).map(d=>d.data()).some(o=>o.barbeiroId===appt.barbeiroId && o.status!=='cancelado'
+      && overlaps(appt.inicio,appt.inicio+appt.dur,o.inicio,o.inicio+o.dur));
+    if(bate) throw horarioOcupado();
+    // 2) código fixo por profissional+dia+hora: duas pessoas no mesmo horário disputam o MESMO registro e só uma vence
+    const base=`${appt.barbeiroId}_${appt.data}_${appt.inicio}`, usados=new Set(qs.docs.map(d=>d.id));
+    let n=0; while(usados.has(base+'_'+n)) n++;      // horários cancelados antes continuam no histórico
+    const novoId=base+'_'+n;
+    myCreated.add(novoId);
+    try{
+      await fb.runTransaction(fb.db, async tx=>{
+        const atual=await tx.get(ocDoc(novoId));
+        if(atual.exists()) throw horarioOcupado();
+        tx.set(agDoc(novoId), rest);                 // dados completos (privados, só do dono)
+        tx.set(ocDoc(novoId), slimOf(appt));         // só o horário ocupado (público)
+        if(antigo){                                  // remarcação: o antigo só é liberado se o novo for garantido
+          tx.update(agDoc(antigo.id),{status:'cancelado',canceladoPor:'remarcado'});
+          tx.update(ocDoc(antigo.id),{status:'cancelado'});
+        }
+      });
+    }catch(e){ myCreated.delete(novoId); throw e; }
+    return novoId;
   }
   DB.agendamentos.push(appt); save(); rerenderActive(); return appt.id;
 }
@@ -724,12 +832,14 @@ async function dataDelete(id){
 // Cria os "ocupados" de agendamentos antigos (feitos antes desta mudança), 1x no login do dono
 async function backfillOcupados(list){
   if(!CLOUD) return;
-  const now=Date.now();
-  for(const a of list){
-    if(a.status==='cancelado') continue;
-    if(a.startTs && a.startTs < now) continue;   // horários passados não bloqueiam nada
-    try{ await fb.setDoc(ocDoc(a.id), slimOf(a), {merge:true}); }catch(e){}
-  }
+  const hoje=todayStr();
+  const futuros=list.filter(a=>a.status!=='cancelado' && a.data>=hoje);
+  if(!futuros.length) return;
+  try{
+    const qs=await fb.getDocs(fb.query(await oCol(), fb.where('data','>=',hoje)));
+    const tem=new Set(qs.docs.map(d=>d.id));
+    for(const a of futuros){ if(!tem.has(a.id)) await fb.setDoc(ocDoc(a.id), slimOf(a), {merge:true}); }
+  }catch(e){ console.warn('ocupados',e.code||e); }
 }
 async function saveSettings(){
   if(CLOUD){ await fb.setDoc(await sRef(),{config:DB.config,servicos:DB.servicos,barbeiros:DB.barbeiros}); return; }
@@ -737,37 +847,62 @@ async function saveSettings(){
 }
 /* ── Auth helpers ── */
 let currentUser=null, currentSalonId=null, isOwnerMode=false;
+let agProntos=!CLOUD;        // horários já carregados? (evita mostrar tudo livre antes da hora)
+let nomeNovoSalao='';
+let clienteUser=null;       // cliente logado (opcional)
+let remarcando=null;        // horário que o cliente está trocando
+const avisados=new Set();
 function getUrlParam(p){ return new URLSearchParams(window.location.search).get(p); }
-function showAuthOverlay(){ $('#auth-overlay').style.display='flex'; }
-function hideAuthOverlay(){ $('#auth-overlay').style.display='none'; }
+function mostraTela(){ document.body.classList.remove('carregando'); }
+function showAuthOverlay(){ mostraTela(); $('#auth-overlay').style.display='flex'; }
+function hideAuthOverlay(){ mostraTela(); $('#auth-overlay').style.display='none'; }
 
 async function loadSalonData(){
   const cfgRef=fb.doc(fb.db,'saloes',currentSalonId,'config','main');
   const snap=await fb.getDoc(cfgRef);
-  if(!snap.exists()){ const d=defaultDB(); await fb.setDoc(cfgRef,{config:d.config,servicos:d.servicos,barbeiros:d.barbeiros}); }
-  fb.onSnapshot(cfgRef,s=>{ if(s.exists()){ const v=s.data(); DB.config=v.config; DB.servicos=v.servicos; DB.barbeiros=v.barbeiros;
-    applyTheme(); updateBrandName(); refreshAll(); rerenderActive(); } });
+  if(!snap.exists() && !isOwnerMode) throw Object.assign(new Error('Salão não encontrado'),{code:'app/link-invalido'});
+  let ini=snap.exists()?snap.data():null;
+  if(!ini && !nomeNovoSalao){   // conta sem estabelecimento (ex.: conta de cliente): não cria salão sem perguntar
+    mostraTela();
+    const n=(prompt('Esta conta ainda não tem um estabelecimento. Se você é cliente, cancele e use o link do seu salão.\n\nPara criar um estabelecimento, digite o nome:')||'').trim();
+    if(!n){ await fb.signOut(fb.auth); throw new Error('conta sem estabelecimento'); }
+    nomeNovoSalao=n;
+  }
+  if(!ini){ ini=novoSalao(nomeNovoSalao); ini.config.aceiteTermos=Date.now(); await fb.setDoc(cfgRef,ini);
+    try{ await fb.setDoc(fb.doc(fb.db,'assinaturas',currentSalonId),{plano:'teste',ativo:true,criadoMs:Date.now(),validadeMs:Date.now()+((window.AGENDA||{}).diasTeste||14)*864e5}); }catch(e){ console.warn('assinatura',e.code||e); }   // se falhar, o robô cria
+  }
+  const aplica=v=>{ DB.config={...defaultDB().config,...v.config}; DB.servicos=v.servicos||[]; DB.barbeiros=v.barbeiros||[]; applyTheme(); updateBrandName(); };
+  aplica(ini);
+  const falha=e=>{ console.error(e); toast('Falha ao carregar os dados. Recarregue a página.',true); };
+  fb.onSnapshot(cfgRef,s=>{ if(s.exists()){ aplica(s.data()); refreshAll();
+    // não redesenha a tela de Ajustes: apagaria o que o dono está digitando
+    if(document.querySelector('.tab.active')?.dataset.tab!=='config') rerenderActive(); } },falha);
   // Interruptor de assinatura (controlado só pelo admin no Firebase) — default: ativo
   fb.onSnapshot(fb.doc(fb.db,'assinaturas',currentSalonId), s=>{
-    DB.ativo = !s.exists() ? true : (s.data().ativo !== false);
+    DB.assin = s.exists()?s.data():null;
+    DB.ativo = !DB.assin || (DB.assin.ativo!==false && (!DB.assin.validadeMs || Date.now()<DB.assin.validadeMs+3*864e5));   // 3 dias de tolerância
+    if(isOwnerMode) renderAssinatura();
     applyAtivo();
-  });
+  },falha);
   let loaded=false;
   if(isOwnerMode){
+    fb.onSnapshot(fb.doc(fb.db,'cobrancas',currentSalonId),s=>{ DB.cob=s.exists()?s.data():null; renderAssinatura(); },()=>{});
     // DONO: lê os agendamentos completos (com nome/telefone/e-mail dos clientes)
     let firstBatch=true;
     fb.onSnapshot(fb.collection(fb.db,'saloes',currentSalonId,'agendamentos'),qs=>{
-      DB.agendamentos=qs.docs.map(d=>({id:d.id,...d.data()}));
-      if(loaded){ qs.docChanges().forEach(ch=>{ if(ch.type==='added') notifyNewBooking({id:ch.doc.id,...ch.doc.data()}); }); }
+      DB.agendamentos=qs.docs.map(d=>limpaAg({...d.data(),id:d.id})); agProntos=true;
+      if(loaded){ qs.docChanges().forEach(ch=>{ if(ch.type==='modified'){ const c=ch.doc.data(); if(c.status==='cancelado'&&c.canceladoPor&&!avisados.has(ch.doc.id)){ avisados.add(ch.doc.id); toast((c.canceladoPor==='remarcado'?'Cliente remarcou: ':'Cliente cancelou: ')+String(c.cliente||'').slice(0,40)+' · '+m2t(Number(c.inicio)||0),true); beep(); } }
+        if(ch.type==='added') notifyNewBooking(limpaAg({...ch.doc.data(),id:ch.doc.id})); }); }
       loaded=true; rerenderActive();
       if(firstBatch){ firstBatch=false; backfillOcupados(DB.agendamentos); }
-    });
+    },falha);
   } else {
     // CLIENTE: lê só os "ocupados" (dia/hora/profissional) — sem dados pessoais de ninguém
-    fb.onSnapshot(fb.collection(fb.db,'saloes',currentSalonId,'ocupados'),qs=>{
-      DB.agendamentos=qs.docs.map(d=>({id:d.id,...d.data()}));
+    // e só de hoje em diante: baixar o histórico inteiro a cada visita estoura a cota grátis do Firebase
+    fb.onSnapshot(fb.query(await oCol(), fb.where('data','>=',todayStr())),qs=>{
+      DB.agendamentos=qs.docs.map(d=>limpaAg({...d.data(),id:d.id})); agProntos=true;
       rerenderActive();
-    });
+    },falha);
   }
 }
 // ===== Temas (visual por cliente) =====
@@ -776,12 +911,12 @@ const THEMES = {
     '--bg':'#fbf5f1','--bg-2':'#f5e9e3','--surface':'#ffffff','--surface-2':'#fbf1ed','--surface-3':'#f6e6df',
     '--line':'#eedfd8','--line-2':'#e3cabf','--brass':'#c0788a','--brass-bright':'#d68fa0','--cream':'#46333b',
     '--muted':'#9c8088','--muted-2':'#b9a3a9','--green':'#5aa67c','--green-bright':'#6fbd91','--green-dim':'#e6f1ea',
-    '--red':'#c76f6f','--red-dim':'#f6e2e2','--blue':'#9a8fb0' },
+    '--red':'#c76f6f','--red-texto':'#a13f3f','--red-dim':'#f6e2e2','--blue':'#9a8fb0' },
   barbearia: { mark:'✂', tag:'barbearia',
     '--bg':'#15120e','--bg-2':'#1d1812','--surface':'#1a1611','--surface-2':'#211b15','--surface-3':'#2a2219',
     '--line':'#2f2820','--line-2':'#41372b','--brass':'#c8a25a','--brass-bright':'#e3c07e','--cream':'#ece3d4',
     '--muted':'#a2937e','--muted-2':'#6f6253','--green':'#5aa67c','--green-bright':'#7cc79a','--green-dim':'#1e2a22',
-    '--red':'#cf7d7d','--red-dim':'#2e1f1f','--blue':'#a99ec2' },
+    '--red':'#cf7d7d','--red-texto':'#f0a9a0','--red-dim':'#2e1f1f','--blue':'#a99ec2' },
 };
 // clareia uma cor hex misturando com branco (amt 0..1)
 function lighten(hex, amt){
@@ -799,11 +934,14 @@ function applyTheme(){
     root.setProperty('--brass', cor);
     root.setProperty('--brass-bright', lighten(cor, 0.18));
   }
+  const corFinal=root.getPropertyValue('--brass').trim();
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',t['--bg']);
+  try{ if(currentSalonId) localStorage.setItem('tema_'+(isOwnerMode?'dono':currentSalonId),JSON.stringify({bg:t['--bg'],brass:corFinal})); }catch(e){}
   document.querySelectorAll('.mark').forEach(el=>{ el.textContent = t.mark; });
   document.querySelectorAll('.brand .tag').forEach(el=>{ el.textContent = t.tag; });
 }
 function updateBrandName(){
-  const n=DB.config.nomeSalao||'LUMIÈRE';
+  const n=DB.config.nomeSalao||'Agenda Salão';
   document.querySelectorAll('.brand-name').forEach(el=>el.textContent=n.toUpperCase());
   const aTitle=$('#auth-title'); if(aTitle) aTitle.textContent=n.toUpperCase();
   document.title = DB.config.nomeSalao ? DB.config.nomeSalao : 'Agendamento online';
@@ -814,7 +952,7 @@ function applyAtivo(){
   const cli=$('#panel-cliente');
   if(DB.ativo===false){
     if(isOwnerMode){
-      banner.textContent='⚠ Sua conta está suspensa. Regularize o pagamento para reativar o agendamento online dos seus clientes.';
+      banner.textContent='⚠ Agendamento online pausado. Pague a mensalidade em Ajustes → Minha assinatura para reativar.';
       banner.style.display='block';
       if(cli) cli.style.display='';
     } else {
@@ -822,6 +960,10 @@ function applyAtivo(){
       banner.style.display='block';
       if(cli) cli.style.display='none';
     }
+  } else if(isOwnerMode && DB.assin?.validadeMs && DB.assin.validadeMs-Date.now()<5*864e5){
+    const d=Math.ceil((DB.assin.validadeMs-Date.now())/864e5), oq=DB.assin.plano==='teste'?'Seu teste grátis':'Sua mensalidade';
+    banner.textContent=oq+(d>1?' vence em '+d+' dias.':d===1?' vence amanhã.':d===0?' vence hoje.':' venceu.')+' O Pix fica em Ajustes → Minha assinatura.';
+    banner.style.display='block';
   } else {
     banner.style.display='none';
     if(cli && !isOwnerMode) cli.style.display='';
@@ -832,7 +974,7 @@ async function doLogin(){
   if(!email||!pw){ toast('Preencha e-mail e senha',true); return; }
   $('#al-go').disabled=true;
   try{ await fb.signInWithEmailAndPassword(fb.auth,email,pw); }
-  catch(e){ toast(e.code==='auth/wrong-password'||e.code==='auth/invalid-credential'?'Senha incorreta':e.code==='auth/user-not-found'?'E-mail não encontrado':'Erro: '+e.code,true); $('#al-go').disabled=false; }
+  catch(e){ toast(e.code==='auth/wrong-password'||e.code==='auth/invalid-credential'||e.code==='auth/user-not-found'?'E-mail ou senha incorretos':e.code==='auth/too-many-requests'?'Muitas tentativas. Aguarde alguns minutos.':'Erro: '+e.code,true); $('#al-go').disabled=false; }
 }
 async function doRegister(){
   const nome=$('#ar-nome').value.trim(), email=$('#ar-email').value.trim();
@@ -841,11 +983,11 @@ async function doRegister(){
   if(!email){ toast('Informe o e-mail',true); return; }
   if(pw.length<6){ toast('Senha mínimo 6 caracteres',true); return; }
   if(pw!==pw2){ toast('Senhas não conferem',true); return; }
+  if(!$('#ar-aceite').checked){ toast('Aceite os termos para criar a conta',true); return; }
   $('#ar-go').disabled=true;
   try{
-    const cred=await fb.createUserWithEmailAndPassword(fb.auth,email,pw);
-    const d=defaultDB(); d.config.nomeSalao=nome;
-    await fb.setDoc(fb.doc(fb.db,'saloes',cred.user.uid,'config','main'),{config:d.config,servicos:d.servicos,barbeiros:d.barbeiros});
+    nomeNovoSalao=nome;   // quem grava é loadSalonData, uma vez só (antes duas gravações disputavam e o nome podia sumir)
+    await fb.createUserWithEmailAndPassword(fb.auth,email,pw);
   }catch(e){
     const code=e&&e.code||'';
     const msg = code==='auth/email-already-in-use' ? 'E-mail já cadastrado'
@@ -860,8 +1002,8 @@ async function doRegister(){
 async function doForgotPw(){
   const email=$('#al-email').value.trim();
   if(!email){ toast('Digite seu e-mail no campo acima primeiro',true); return; }
-  try{ await fb.sendPasswordResetEmail(fb.auth,email); toast('E-mail de redefinição enviado ✓'); }
-  catch(e){ toast('E-mail não encontrado',true); }
+  try{ await fb.sendPasswordResetEmail(fb.auth,email); toast('Se houver conta com esse e-mail, o link foi enviado ✓'); }
+  catch(e){ toast('Não foi possível enviar agora. Confira o e-mail e tente de novo.',true); }
 }
 async function doLogout(){ await fb.signOut(fb.auth); window.location.reload(); }
 async function cloudReset(){
@@ -869,16 +1011,21 @@ async function cloudReset(){
   await Promise.all(qs.docs.map(d=>fb.deleteDoc(fb.doc(fb.db,'saloes',currentSalonId,'agendamentos',d.id))));
   const qo=await fb.getDocs(fb.collection(fb.db,'saloes',currentSalonId,'ocupados'));
   await Promise.all(qo.docs.map(d=>fb.deleteDoc(fb.doc(fb.db,'saloes',currentSalonId,'ocupados',d.id))));
-  const d=defaultDB(); await fb.setDoc(fb.doc(fb.db,'saloes',currentSalonId,'config','main'),{config:d.config,servicos:d.servicos,barbeiros:d.barbeiros});
+  await fb.setDoc(fb.doc(fb.db,'saloes',currentSalonId,'config','main'),novoSalao(DB.config.nomeSalao));
 }
 async function initCloud(){
   const appMod  = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
   const fsMod   = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
   const authMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
-  const app  = appMod.initializeApp(firebaseConfig);
+  // O cliente usa uma sessão própria: entrar como cliente nunca mexe no login do dono no mesmo aparelho
+  const app  = getUrlParam('s') ? appMod.initializeApp(firebaseConfig,'cliente') : appMod.initializeApp(firebaseConfig);
+  if((window.AGENDA||{}).recaptchaKey){   // só o próprio site consegue falar com o banco
+    try{ const ck=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js");
+      ck.initializeAppCheck(app,{provider:new ck.ReCaptchaEnterpriseProvider(window.AGENDA.recaptchaKey),isTokenAutoRefreshEnabled:true}); }catch(e){ console.warn('app-check',e); }
+  }
   const db   = fsMod.getFirestore(app);
   const auth = authMod.getAuth(app);
-  fb = { db, auth, ...fsMod, ...authMod };
+  fb = { app, db, auth, ...fsMod, ...authMod };
   // Auth screen wire-up
   $('#al-go').onclick=doLogin;
   $('#al-pw-eye').onclick=()=>{
@@ -901,18 +1048,23 @@ async function initCloud(){
   wireEye('#ar-pw','#ar-pw-eye'); wireEye('#ar-pw2','#ar-pw2-eye');
   $('#ar-pw2').onkeydown=e=>{ if(e.key==='Enter') doRegister(); };
   $('#ar-to-login').onclick=()=>{ $('#auth-reg-panel').style.display='none'; $('#auth-login-panel').style.display=''; };
+  if(getUrlParam('criar')) $('#al-to-reg').click();
   // Routing: ?s=SALONID → client booking mode (no login needed)
   const sParam=getUrlParam('s');
   if(sParam){
     currentSalonId=sParam; isOwnerMode=false;
-    await loadSalonData(); hideAuthOverlay(); applyRole(); refreshAll(); return;
+    await loadSalonData(); hideAuthOverlay(); applyRole(); refreshAll();
+    let primeira=true;
+    fb.onAuthStateChanged(auth,u=>{ clienteUser=u; botaoCliente(); if(primeira){ primeira=false; if(getUrlParam('meus')) (u?meusHorarios():loginCliente(false)); } });
+    iniciaApp(); return;
   }
   // Owner mode: require auth
   return new Promise(resolve=>{
     authMod.onAuthStateChanged(auth,async user=>{
       if(user){
         currentUser=user; currentSalonId=user.uid; isOwnerMode=true;
-        await loadSalonData(); hideAuthOverlay(); applyRole(); refreshAll();
+        try{ await loadSalonData(); }
+        catch(e){ console.error(e); mostraTela(); toast('Não foi possível carregar sua conta: '+(e.code||e.message),true); resolve(); return; } hideAuthOverlay(); applyRole(); refreshAll();
         if(!DB.config.nomeSalao){ setTimeout(()=>{ goTab('config'); toast('Configure o nome do seu estabelecimento'); },500); }
         else toast('Boas-vindas!');
       } else { showAuthOverlay(); }
@@ -946,17 +1098,26 @@ function rerenderActive(){
 /* ===================== AGENDA / SLOTS ===================== */
 // agendamentos de um barbeiro num dia (ignora cancelados p/ ocupação)
 function apptsOf(barbeiroId,data){
-  return DB.agendamentos.filter(a=>a.barbeiroId===barbeiroId && a.data===data && a.status!=='cancelado')
+  return DB.agendamentos.filter(a=>a.barbeiroId===barbeiroId && a.data===data && a.status!=='cancelado' && a.id!==remarcando?.id)
     .sort((x,y)=>x.inicio-y.inicio);
 }
 function overlaps(aIni,aFim,bIni,bFim){ return aIni < bFim && bIni < aFim; }
 
-// gera os slots do dia para uma duração necessária
-function buildSlots(barbeiroId, data, durNeed){
+// Expediente de um profissional num dia (null = não atende). Folga com horário vira pausa.
+function expediente(bid,ds){
+  const c=DB.config, b=DB.barbeiros.find(x=>x.id===bid), h=(b&&b.horario)||c;
+  if(!(h.days||c.days).includes(parseD(ds).getDay())) return null;
+  const fs=(c.folgas||[]).filter(f=>(!f.barbeiroId||f.barbeiroId===bid) && ds>=f.data && ds<=(f.dataFim||f.data));
+  if(fs.some(f=>!f.ini||!f.fim)) return null;
+  return {open:t2m(h.open),close:t2m(h.close),lunchI:t2m(h.lunchI),lunchF:t2m(h.lunchF),pausas:fs.map(f=>[t2m(f.ini),t2m(f.fim),f.motivo||''])};
+}
+// gera os slots do dia para uma duração necessária (forcar = encaixe do dono em dia fechado)
+function buildSlots(barbeiroId, data, durNeed, forcar){
   const cfg=DB.config;
-  const open=t2m(cfg.open), close=t2m(cfg.close);
-  const lunchI=t2m(cfg.lunchI), lunchF=t2m(cfg.lunchF);
-  const need=durNeed||cfg.slot||15;
+  let ex=expediente(barbeiroId,data);
+  if(!ex){ if(!forcar) return []; ex={open:t2m(cfg.open),close:t2m(cfg.close),lunchI:0,lunchF:0,pausas:[]}; }
+  const {open,close,lunchI,lunchF}=ex;
+  const need=Math.max(5,durNeed||cfg.slot||15);
   // intervalo 0 = encostar um atendimento no outro (passo = duração do serviço)
   const step = (cfg.slot && cfg.slot>0) ? cfg.slot : need;
   const existing=apptsOf(barbeiroId,data);
@@ -968,7 +1129,7 @@ function buildSlots(barbeiroId, data, durNeed){
     const fim=t+need;
     let status='free';
     if(isToday && t < nowMin) status='past';
-    else if(overlaps(t,fim,lunchI,lunchF)) status='busy';
+    else if(overlaps(t,fim,lunchI,lunchF) || ex.pausas.some(p=>overlaps(t,fim,p[0],p[1]))) status='busy';
     else {
       for(const a of existing){ if(overlaps(t,fim,a.inicio,a.inicio+a.dur)){ status='busy'; break; } }
     }
@@ -999,9 +1160,10 @@ function renderBarbersChips(){
   DB.barbeiros.forEach(b=>{
     const d=document.createElement('div');
     d.className='barber-chip'+(bk.barbeiroId===b.id?' sel':'');
-    d.innerHTML=`<span class="av">${b.nome[0].toUpperCase()}</span>
-      <span><div style="font-weight:700;line-height:1.1">${b.nome}</div>${b.funcao?`<div class="muted" style="font-size:11px">${b.funcao}</div>`:''}</span>`;
-    d.onclick=()=>{ bk.barbeiroId=b.id; bk.slot=null; pruneSvc(); renderBarbersChips(); renderServices(); renderSlots(); updateSummary(); };
+    d.innerHTML=`<span class="av">${esc((b.nome||'?')[0].toUpperCase())}</span>
+      <span><div style="font-weight:700;line-height:1.1">${esc(b.nome)}</div>${b.funcao?`<div class="muted" style="font-size:11px">${esc(b.funcao)}</div>`:''}</span>`;
+    acessivel(d,bk.barbeiroId===b.id);
+    d.onclick=()=>{ bk.barbeiroId=b.id; bk.slot=null; pruneSvc(); renderBarbersChips(); renderServices(); renderDates(); renderSlots(); updateSummary(); };
     el.appendChild(d);
   });
 }
@@ -1012,7 +1174,8 @@ function renderServices(){
     const sel=bk.svc.has(s.id);
     const d=document.createElement('div');
     d.className='svc'+(sel?' sel':'');
-    d.innerHTML=`<div style="flex:1"><div class="nm">${s.nome}</div><div class="meta">${s.dur} min</div></div>
+    acessivel(d,sel);
+    d.innerHTML=`<div style="flex:1"><div class="nm">${esc(s.nome)}</div><div class="meta">${s.dur} min</div></div>
       <div class="val">${brl(s.val)}</div>
       <div class="check">✓</div>`;
     d.onclick=()=>{ sel?bk.svc.delete(s.id):bk.svc.add(s.id); bk.slot=null; renderServices(); renderSlots(); updateSummary(); };
@@ -1020,15 +1183,21 @@ function renderServices(){
   });
 }
 
+function diaAberto(ds){ return !!expediente(bk.barbeiroId,ds); }
 function renderDates(){
   const el=$('#bk-dates'); el.innerHTML='';
+  // se o dia selecionado está fechado ou já passou, pula para o próximo dia aberto
+  if(!diaAberto(bk.date)||bk.date<todayStr()){
+    for(let i=0;i<14;i++){ const x=new Date(); x.setDate(x.getDate()+i); if(diaAberto(dstr(x))){ bk.date=dstr(x); bk.slot=null; break; } }
+  }
   for(let i=0;i<14;i++){
     const d=new Date(); d.setDate(d.getDate()+i);
-    const ds=dstr(d); const closed=!DB.config.days.includes(d.getDay());
+    const ds=dstr(d); const closed=!diaAberto(ds);
     const c=document.createElement('div');
     c.className='date-chip'+(bk.date===ds?' sel':'')+(closed?' closed':'');
     c.innerHTML=`<div class="dow">${i===0?'Hoje':DOW[d.getDay()]}</div>
       <div class="dnum">${d.getDate()}</div><div class="mon">${MON[d.getMonth()]}</div>`;
+    if(!closed) acessivel(c,bk.date===ds);
     if(!closed) c.onclick=()=>{ bk.date=ds; bk.slot=null; renderDates(); renderSlots(); };
     el.appendChild(c);
   }
@@ -1039,6 +1208,8 @@ function renderSlots(){
   const dur=bkDur();
   if(!bk.barbeiroId){ el.innerHTML='<div class="empty">Selecione um profissional.</div>'; return; }
   if(dur===0){ el.innerHTML='<div class="empty">Selecione ao menos um serviço para ver os horários.</div>'; updateSummary(); return; }
+  if(!agProntos){ el.innerHTML='<div class="empty">Carregando horários…</div>'; updateSummary(); return; }
+  if(!diaAberto(bk.date)){ el.innerHTML='<div class="empty">Fechado nesse dia. Escolha outra data.</div>'; updateSummary(); return; }
   const slots=buildSlots(bk.barbeiroId, bk.date, dur);
   const anyFree=slots.some(s=>s.status==='free');
   if(!anyFree){ el.innerHTML='<div class="empty">Sem horários livres nesse dia para essa duração. Tente outra data.</div>'; }
@@ -1048,7 +1219,7 @@ function renderSlots(){
     if(s.status==='free' && bk.slot===s.ini) cls='sel';
     b.className='slot '+cls;
     b.textContent=s.label;
-    if(s.status==='free'){ b.onclick=()=>{ bk.slot=s.ini; renderSlots(); updateSummary(); }; }
+    if(s.status==='free'){ acessivel(b,cls==='sel'); b.onclick=()=>{ bk.slot=s.ini; renderSlots(); updateSummary(); }; }
     el.appendChild(b);
   });
   updateSummary();
@@ -1070,48 +1241,229 @@ function fmtDay(ds){ const d=parseD(ds); return ds===todayStr()?'hoje':`${DOW[d.
 
 $('#bk-confirm').onclick=()=>{
   if(bk.slot==null) return;
+  if(!isOwnerMode && !remarcando){
+    if(DB.config.exigeLogin && !clienteUser){ toast('Entre ou crie sua conta para confirmar'); loginCliente(false,true); return; }
+    if(marcadosAqui().length>=LIMITE_APARELHO){ toast('Você já tem '+LIMITE_APARELHO+' horários marcados. Para marcar mais, fale com o estabelecimento.',true); return; }
+  }
   const b=DB.barbeiros.find(x=>x.id===bk.barbeiroId);
-  openModal('Confirmar agendamento', `
+  openModal(remarcando?'Confirmar remarcação':'Confirmar agendamento', `
     <div style="margin-bottom:14px;color:var(--muted);font-size:14px">
-      <strong style="color:var(--cream)">${b.nome}</strong> · ${fmtDay(bk.date)} às <strong style="color:var(--brass-bright)">${m2t(bk.slot)}</strong><br>
-      ${[...bk.svc].map(id=>DB.servicos.find(s=>s.id===id).nome).join(' + ')} · ${bkDur()} min · ${brl(bkVal())}
-      ${DB.config.endereco?`<br>📍 ${DB.config.endereco}`:''}
+      <strong style="color:var(--cream)">${esc(b.nome)}</strong> · ${fmtDay(bk.date)} às <strong style="color:var(--brass-bright)">${m2t(bk.slot)}</strong><br>
+      ${esc([...bk.svc].map(id=>DB.servicos.find(s=>s.id===id).nome).join(' + '))} · ${bkDur()} min · ${brl(bkVal())}
+      ${DB.config.endereco?`<br>📍 ${esc(DB.config.endereco)}`:''}
     </div>
     <label class="fld">Seu nome</label>
-    <input id="m-name" placeholder="Nome completo" style="margin-bottom:12px" />
+    <input id="m-name" value="${esc(clienteUser?.displayName||'')}" maxlength="80" autocomplete="name" placeholder="Nome completo" style="margin-bottom:12px" />
     <label class="fld">WhatsApp / telefone</label>
-    <input id="m-tel" placeholder="(00) 90000-0000" style="margin-bottom:12px" />
+    <input id="m-tel" value="${esc(Store.get('cli_tel')||'')}" type="tel" maxlength="20" autocomplete="tel" placeholder="(00) 90000-0000" style="margin-bottom:12px" />
     <label class="fld">E-mail <span style="color:var(--brass);font-weight:600">*</span> <span style="color:var(--muted);font-weight:400">(você recebe o lembrete aqui)</span></label>
-    <input id="m-email" type="email" placeholder="seuemail@exemplo.com" required style="margin-bottom:18px" />
+    <input id="m-email" value="${esc(clienteUser?.email||'')}" type="email" maxlength="120" autocomplete="email" placeholder="seuemail@exemplo.com" required style="margin-bottom:18px" />
+    ${pushDisponivel()?`<label style="display:flex;gap:9px;align-items:center;font-size:14px;margin-bottom:16px;cursor:pointer"><input type="checkbox" id="m-push" checked style="width:20px;height:20px;padding:0;appearance:auto;-webkit-appearance:auto;flex:none" /> Receber o lembrete também por notificação neste aparelho</label>`:''}
     <button class="btn btn-green" id="m-go" style="width:100%">Confirmar agendamento</button>
+    <p style="font-size:11.5px;color:var(--muted);margin-top:12px;text-align:center">Seus dados são usados apenas para este agendamento e o lembrete. <a href="privacidade.html" target="_blank" style="color:inherit">Política de privacidade</a></p>
   `);
   setTimeout(()=>$('#m-name').focus(),50);
-  $('#m-go').onclick=()=>{
+  $('#m-go').onclick=async()=>{
+    const go=$('#m-go'); if(go.disabled) return;
     const nome=$('#m-name').value.trim();
     const email=$('#m-email').value.trim();
     if(!nome){ toast('Informe seu nome',true); return; }
     if(!email){ toast('Informe seu e-mail para receber o lembrete',true); $('#m-email').focus(); return; }
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast('E-mail inválido. Confira e tente de novo.',true); $('#m-email').focus(); return; }
-    confirmBooking(nome, $('#m-tel').value.trim(), email);
+    const tel=$('#m-tel').value.trim();
+    if(tel && tel.replace(/\D/g,'').length<10){ toast('Telefone incompleto. Informe com DDD.',true); $('#m-tel').focus(); return; }
+    go.disabled=true; go.textContent='Reservando…';
+    if(tel) Store.set('cli_tel',tel);
+    const pushToken = $('#m-push')?.checked ? await pegaPushToken() : '';
+    if(!await confirmBooking(nome, tel, email, pushToken) && document.body.contains(go)){ go.disabled=false; go.textContent='Confirmar agendamento'; }
   };
 };
 
-async function confirmBooking(nome,tel,email=''){
-  if(DB.ativo===false){ toast('Agendamento indisponível no momento',true); return; }
+async function confirmBooking(nome,tel,email='',pushToken=''){
+  if(DB.ativo===false){ toast('Agendamento indisponível no momento',true); return false; }
   const servicos=[...bk.svc].map(id=>{ const s=DB.servicos.find(x=>x.id===id); return {nome:s.nome,dur:s.dur,val:s.val}; });
   const appt={
     id:uid(), barbeiroId:bk.barbeiroId, data:bk.date, inicio:bk.slot,
     dur:bkDur(), val:bkVal(), servicos, cliente:nome, tel, email, status:'agendado',
     endereco: DB.config.endereco||'',
     salonName: DB.config.nomeSalao||'',
-    criadoEm:Date.now(), startTs: parseD(bk.date).getTime()+bk.slot*60000, reminded:false
+    criadoEm:Date.now(), startTs: tsBrasilia(bk.date,bk.slot), reminded:false
   };
-  try{ await dataAdd(appt); }
-  catch(e){ toast('Erro ao salvar: '+(e.message||e),true); return; }
+  if(!isOwnerMode && clienteUser) appt.clienteUid=clienteUser.uid;
+  if(pushToken) appt.pushToken=pushToken;
+  const antigo=!isOwnerMode?remarcando:null;
+  try{ const nid=await dataAdd(appt,antigo); if(!isOwnerMode) anotaAparelho(nid,appt.startTs,antigo?.id); }
+  catch(e){
+    console.error(e);
+    const perdeu=e.code==='app/ocupado'||e.code==='permission-denied';
+    toast(e.code==='app/ocupado'?e.message:perdeu?'Não foi possível reservar esse horário. Escolha outro.':'Sem conexão com o sistema. Tente de novo.',true);
+    if(perdeu){ closeModal(); bk.slot=null; renderSlots(); }
+    return false;
+  }
   closeModal();
-  toast('Horário confirmado!');
+  toast(antigo?'Horário remarcado!':'Horário confirmado!');
+  if(antigo) desisteRemarcar();
+  if(!isOwnerMode) mostraConfirmacao(appt);
   bk.svc.clear(); bk.slot=null;
   renderServices(); renderSlots(); updateSummary();
+  return true;
+}
+// Freio contra agendamento falso: até 5 horários futuros por aparelho em cada estabelecimento
+const LIMITE_APARELHO=5;
+function marcadosAqui(){ return (Store.get('marcados_'+currentSalonId)||[]).filter(m=>m.ts>Date.now()); }
+function anotaAparelho(id,ts,sai){ Store.set('marcados_'+currentSalonId,[...marcadosAqui().filter(m=>m.id!==sai),{id,ts}]); }
+function esqueceAparelho(id){ Store.set('marcados_'+currentSalonId,marcadosAqui().filter(m=>m.id!==id)); }
+function comecaRemarcar(a){
+  remarcando=a; closeModal();
+  if(DB.barbeiros.some(b=>b.id===a.barbeiroId)) bk.barbeiroId=a.barbeiroId;
+  bk.svc=new Set(a.servicos.map(x=>DB.servicos.find(s=>s.nome===x.nome)?.id).filter(Boolean)); pruneSvc(); bk.slot=null; bk.date=todayStr();
+  const f=$('#remarca-faixa');
+  f.innerHTML=`<div style="flex:1"><strong>Remarcando ${esc(fmtDay(a.data))} às ${m2t(a.inicio)}</strong><div style="color:var(--muted)">Escolha o novo dia e horário. O atual só é liberado depois que o novo for confirmado.</div></div><button class="btn btn-ghost btn-sm" id="rm-x" style="margin:0">Desistir</button>`;
+  f.style.display='flex'; $('#rm-x').onclick=()=>{ desisteRemarcar(); refreshAll(); };
+  refreshAll(); updateSummary(); $('#bk-dates').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function desisteRemarcar(){ remarcando=null; $('#remarca-faixa').style.display='none'; }
+// Comprovante para o cliente, com opção de salvar na agenda do celular
+function mostraConfirmacao(a){
+  const f=ms=>new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g,'');
+  const b=DB.barbeiros.find(x=>x.id===a.barbeiroId), svcs=a.servicos.map(s=>s.nome).join(' + ');
+  const url='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(svcs+' — '+(a.salonName||'Agendamento'))
+    +'&dates='+f(a.startTs)+'/'+f(a.startTs+a.dur*60000)+'&location='+encodeURIComponent(a.endereco||'');
+  openModal('Horário confirmado ✓',`<p style="line-height:1.8;margin-bottom:18px"><strong>${esc(fmtDay(a.data))} às ${m2t(a.inicio)}</strong><br>
+    ${esc(svcs)}${b?' · '+esc(b.nome):''}<br>${brl(a.val)}${a.endereco?'<br>📍 '+esc(a.endereco):''}</p>
+    <a class="btn btn-green" style="width:100%;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(url)}">Salvar no Google Agenda</a>
+    <p style="font-size:12px;color:var(--muted);margin-top:12px;text-align:center">${a.clienteUid?'Para ver, remarcar ou cancelar, toque em “Meus horários”.':'Para remarcar ou cancelar, fale com o estabelecimento.'}</p>`);
+}
+
+/* ===================== CONTA DO CLIENTE (opcional) ===================== */
+function botaoCliente(){
+  const btn=$('#auth-btn'); btn.style.display='';
+  btn.textContent=clienteUser?'👤 Meus horários':'👤 Entrar';
+  btn.onclick=clienteUser?meusHorarios:()=>loginCliente(false);
+}
+function loginCliente(criar,obrigatorio){
+  openModal(criar?'Criar minha conta':'Entrar',`
+    <p style="color:var(--muted);font-size:14px;margin-bottom:14px">${criar?'Com a conta você vê e cancela seus horários e não precisa digitar seus dados de novo.':obrigatorio?'Este estabelecimento pede uma conta para confirmar o horário.':'A conta é opcional: você também pode agendar sem entrar.'}</p>
+    ${criar?'<label class="fld" for="c-nome">Seu nome</label><input id="c-nome" maxlength="80" autocomplete="name" style="margin-bottom:12px" />':''}
+    <label class="fld" for="c-email">E-mail</label><input id="c-email" type="email" autocomplete="email" style="margin-bottom:12px" />
+    <label class="fld" for="c-pw">Senha${criar?' (mín. 6 caracteres)':''}</label><input id="c-pw" type="password" autocomplete="${criar?'new-password':'current-password'}" style="margin-bottom:16px" />
+    <button class="btn btn-green" id="c-go" style="width:100%;justify-content:center;margin-bottom:14px">${criar?'Criar conta':'Entrar'}</button>
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      ${criar?'':'<button class="auth-link" id="c-esq">Esqueci minha senha</button>'}
+      <button class="auth-link" id="c-troca">${criar?'← Já tenho conta':'Criar conta →'}</button></div>`);
+  $('#c-troca').onclick=()=>loginCliente(!criar,obrigatorio);
+  if(!criar) $('#c-esq').onclick=async()=>{
+    const em=$('#c-email').value.trim(); if(!em){ toast('Digite seu e-mail primeiro',true); return; }
+    try{ await fb.sendPasswordResetEmail(fb.auth,em); toast('Se houver conta com esse e-mail, o link foi enviado ✓'); }catch(e){ toast('Não foi possível enviar agora',true); }
+  };
+  $('#c-pw').onkeydown=e=>{ if(e.key==='Enter') $('#c-go').click(); };
+  $('#c-go').onclick=async()=>{
+    const em=$('#c-email').value.trim(), pw=$('#c-pw').value, nome=criar?$('#c-nome').value.trim():'';
+    if(!em||!pw||(criar&&!nome)){ toast('Preencha todos os campos',true); return; }
+    if(criar&&pw.length<6){ toast('Senha mínima de 6 caracteres',true); return; }
+    const go=$('#c-go'); go.disabled=true;
+    try{
+      if(criar){ const c=await fb.createUserWithEmailAndPassword(fb.auth,em,pw); await fb.updateProfile(c.user,{displayName:nome}); clienteUser=fb.auth.currentUser||c.user; }
+      else clienteUser=(await fb.signInWithEmailAndPassword(fb.auth,em,pw)).user;
+      closeModal(); botaoCliente(); toast(criar?'Conta criada ✓':'Boas-vindas!');
+      if(bk.slot!=null) $('#bk-confirm').click(); else if(getUrlParam('meus')) meusHorarios();
+    }catch(e){
+      go.disabled=false; const c=e.code||'';
+      toast(c==='auth/email-already-in-use'?'Esse e-mail já tem conta. Use "Já tenho conta".':c==='auth/invalid-email'?'E-mail inválido':c==='auth/weak-password'?'Senha muito fraca'
+        :c==='auth/too-many-requests'?'Muitas tentativas. Aguarde alguns minutos.':c==='auth/network-request-failed'?'Sem conexão':criar?'Não foi possível criar a conta':'E-mail ou senha incorretos',true);
+    }
+  };
+}
+async function meusHorarios(){
+  const rodape=`<div style="display:flex;justify-content:space-between;margin-top:16px"><button class="auth-link" id="mh-sair">Sair da conta</button><button class="auth-link" id="mh-del">Excluir minha conta</button></div>`;
+  openModal('Meus horários','<div id="mh-lista"><div class="empty">Carregando…</div></div>'+rodape);
+  $('#mh-sair').onclick=async()=>{ await fb.signOut(fb.auth); clienteUser=null; closeModal(); botaoCliente(); };
+  $('#mh-del').onclick=async()=>{
+    if(!confirm('Excluir sua conta de acesso? Os horários já marcados continuam com o estabelecimento.')) return;
+    try{ await fb.deleteUser(fb.auth.currentUser); clienteUser=null; closeModal(); botaoCliente(); toast('Conta excluída'); }
+    catch(e){ toast(e.code==='auth/requires-recent-login'?'Por segurança, saia, entre de novo e repita':'Não foi possível excluir agora',true); }
+  };
+  let ags;
+  try{
+    const qs=await fb.getDocs(fb.query(await aCol(), fb.where('clienteUid','==',clienteUser.uid)));
+    ags=qs.docs.map(d=>limpaAg({...d.data(),id:d.id}));
+  }catch(e){ console.error(e); const l=$('#mh-lista'); if(l) l.innerHTML='<div class="empty">Não foi possível carregar seus horários agora.</div>'; return; }
+  const lista=$('#mh-lista'); if(!lista) return;
+  const futuro=a=>a.status==='agendado'&&tsBrasilia(a.data,a.inicio)>Date.now();
+  const ordem=(x,y)=>x.data.localeCompare(y.data)||x.inicio-y.inicio;
+  const item=a=>`<div class="meu-ag"><strong>${esc(fmtDay(a.data))} às ${m2t(a.inicio)}</strong>
+    <div style="font-size:13px;color:var(--muted)">${esc(a.servicos.map(s=>s.nome).join(' + '))} · ${brl(a.val)}${a.status==='cancelado'?' · cancelado':''}</div>
+    ${futuro(a)?`<div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-ghost btn-sm" data-mhr="${esc(a.id)}">Remarcar</button><button class="btn btn-danger btn-sm" data-mhc="${esc(a.id)}">Cancelar horário</button></div>`:''}</div>`;
+  const prox=ags.filter(futuro).sort(ordem), ant=ags.filter(a=>!futuro(a)).sort(ordem).reverse().slice(0,10);
+  lista.innerHTML=(prox.length?prox.map(item).join(''):'<div class="empty" style="padding:20px">Nenhum horário marcado.</div>')
+    +(ant.length?'<div class="eyebrow" style="margin:16px 0 8px">Anteriores</div>'+ant.map(item).join(''):'');
+  lista.querySelectorAll('[data-mhr]').forEach(b=>b.onclick=()=>comecaRemarcar(ags.find(a=>a.id===b.dataset.mhr)));
+  lista.querySelectorAll('[data-mhc]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Cancelar este horário?')) return;
+    b.disabled=true;
+    try{
+      const lote=fb.writeBatch(fb.db);
+      lote.update(agDoc(b.dataset.mhc),{status:'cancelado',canceladoPor:'cliente'});
+      lote.update(ocDoc(b.dataset.mhc),{status:'cancelado'});     // libera o horário na hora
+      await lote.commit(); esqueceAparelho(b.dataset.mhc); toast('Horário cancelado'); meusHorarios();
+    }catch(e){ console.error(e); b.disabled=false; toast('Não foi possível cancelar. Fale com o estabelecimento.',true); }
+  });
+}
+
+/* ===================== APP NO CELULAR + NOTIFICAÇÃO ===================== */
+const instalado=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ehIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function pushDisponivel(){ return !!(VAPID_KEY && !isOwnerMode && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && Notification.permission!=='denied'); }
+async function pegaPushToken(){
+  try{
+    if(await Notification.requestPermission()!=='granted') return '';
+    const m=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js");
+    const reg=await navigator.serviceWorker.ready;
+    return await m.getToken(m.getMessaging(fb.app),{vapidKey:VAPID_KEY,serviceWorkerRegistration:reg})||'';
+  }catch(e){ console.warn('push',e); return ''; }     // sem notificação, o e-mail continua valendo
+}
+let convite=null, avisoFechado=false;
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); convite=e; avisoApp(); });
+window.addEventListener('appinstalled',()=>{ convite=null; Store.set('app_instalado',true); $('#app-aviso').style.display='none'; toast('App instalado ✓'); });
+function iniciaApp(){
+  try{ localStorage.setItem('app_salao',currentSalonId); }catch(e){}
+  const l=document.createElement('link'); l.rel='manifest';
+  if(ehIOS()){   // no iPhone o app instalado não enxerga a memória do Safari: o link do salão vai dentro do manifesto
+    const base=location.origin+location.pathname, nome=DB.config.nomeSalao||'Agendamento';
+    l.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify({name:nome,short_name:nome.slice(0,20),display:'standalone',
+      start_url:base+'?s='+encodeURIComponent(currentSalonId),scope:base,icons:[{src:new URL('icon-192.png',base).href,sizes:'192x192',type:'image/png'}]}));
+  } else l.href='manifest.webmanifest';
+  document.head.appendChild(l);
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e=>console.warn('sw',e));
+  avisoApp();
+}
+function avisoApp(){
+  const el=$('#app-aviso'); if(!el||isOwnerMode||!currentSalonId||DB.ativo===false) return;
+  const ua=navigator.userAgent, movel=/Android|iPhone|iPad|iPod/.test(ua)||ehIOS();
+  // Fica até a pessoa instalar. O × só recolhe nesta visita.
+  if(!movel||instalado()||Store.get('app_instalado')||avisoFechado){ el.style.display='none'; return; }
+  const dentro=/Instagram|FBAN|FBAV|FB_IAB|WhatsApp|; wv\)/.test(ua);   // aberto dentro do Instagram/Facebook/WhatsApp
+  const lembra=VAPID_KEY?'Agende com um toque e receba os lembretes por e-mail e por notificação no celular.':'Agende com um toque, direto da tela do celular. Os lembretes chegam no seu e-mail.';
+  const ios=ehIOS(), jaTem='<button class="btn btn-ghost btn-sm" id="aa-ja">Já instalei</button>';
+  let passos, botao=jaTem;
+  if(dentro){
+    passos=ios?['Toque nos <strong>três pontinhos</strong> (ou no ícone de bússola) nesta tela','Escolha <strong>Abrir no Safari</strong> (ou no navegador)','Lá, siga as instruções para instalar']
+              :['Toque em <strong>Abrir no Chrome</strong> aqui embaixo','No Chrome, toque em <strong>Instalar app</strong>'];
+    botao=(ios?'':`<a class="btn btn-green btn-sm" style="text-decoration:none" href="intent://${esc(location.host+location.pathname+location.search)}#Intent;scheme=https;package=com.android.chrome;end">Abrir no Chrome</a>`)
+      +'<button class="btn btn-ghost btn-sm" id="aa-copia">Copiar link</button>';
+  } else if(convite){ passos=['Toque em <strong>Instalar app</strong> aqui embaixo','Confirme em <strong>Instalar</strong>','Abra pelo ícone que aparece na tela do celular']; botao='<button class="btn btn-green btn-sm" id="aa-inst">Instalar app</button>'+jaTem; }
+  else if(ios) passos=['Abra este link no <strong>Safari</strong>','Toque no botão <strong>Compartilhar</strong> (quadrado com a seta para cima)','Role e toque em <strong>Adicionar à Tela de Início</strong>','Toque em <strong>Adicionar</strong> e abra pelo novo ícone'];
+  else passos=['Abra este link no <strong>Chrome</strong>','Toque no menu <strong>⋮</strong>, no canto de cima','Toque em <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>','Confirme e abra pelo novo ícone'];
+  el.innerHTML=`<div style="font-size:22px">📲</div><div style="flex:1"><strong>Baixe como aplicativo</strong>
+    <div style="color:var(--muted);margin:2px 0 8px">${lembra}</div>
+    <div style="font-weight:600;font-size:13px">Como instalar:</div>
+    <ol style="margin:4px 0 0 18px;line-height:1.7">${passos.map(p=>'<li>'+p+'</li>').join('')}</ol>${botao}</div>
+    <button class="x" id="aa-x" aria-label="Recolher aviso">×</button>`;
+  el.style.display='flex';
+  $('#aa-x').onclick=()=>{ avisoFechado=true; el.style.display='none'; };
+  if($('#aa-ja')) $('#aa-ja').onclick=()=>{ Store.set('app_instalado',true); el.style.display='none'; };
+  if($('#aa-inst')) $('#aa-inst').onclick=async()=>{ const c=convite; convite=null; if(c){ c.prompt(); await c.userChoice; } avisoApp(); };
+  if($('#aa-copia')) $('#aa-copia').onclick=()=>navigator.clipboard?.writeText(location.href).then(()=>toast('Link copiado ✓')).catch(()=>toast('Copie o endereço na barra do navegador',true));
 }
 
 /* ===================== AGENDA DO BARBEIRO ===================== */
@@ -1132,8 +1484,8 @@ function renderAgenda(){
   const ativos=list.filter(a=>a.status!=='cancelado');
   const fat=ativos.reduce((s,a)=>s+a.val,0);
   const minOcup=ativos.reduce((s,a)=>s+(Number(a.dur)||0),0);
-  const lunchDur=Math.max(0, t2m(cfg.lunchF)-t2m(cfg.lunchI));
-  const cap=Math.max(0,(t2m(cfg.close)-t2m(cfg.open))-lunchDur);
+  const ex=expediente(bid,data);
+  const cap=ex?Math.max(0,(ex.close-ex.open)-Math.max(0,ex.lunchF-ex.lunchI)-ex.pausas.reduce((s,p)=>s+Math.max(0,p[1]-p[0]),0)):0;
   const ocup= cap>0?Math.round(minOcup/cap*100):0;
   $('#ag-stats').innerHTML=`
     <div><div class="kpi" style="padding:10px 14px;display:inline-block"><span class="lab">Agendamentos</span>
@@ -1144,11 +1496,12 @@ function renderAgenda(){
       <div class="num" style="font-size:26px">${ocup}%</div></div></div>`;
 
   const tl=$('#ag-timeline'); tl.innerHTML='';
-  if(!cfg.days.includes(parseD(data).getDay())){
-    tl.innerHTML='<div class="empty">Barbearia fechada nesse dia.</div>'; return;
+  if(!ex){
+    tl.innerHTML='<div class="empty" style="padding:22px">Fechado ou de folga nesse dia.'+(ativos.length?' Atenção: há horários marcados abaixo.':'')+'</div>';
+    if(!list.length) return;
   }
-  const openM=t2m(cfg.open), closeM=t2m(cfg.close);
-  const lunchI=t2m(cfg.lunchI), lunchF=t2m(cfg.lunchF);
+  const openM=ex?ex.open:0, closeM=ex?ex.close:0;      // fechado: mostra só o que já estava marcado
+  const lunchI=ex?ex.lunchI:0, lunchF=ex?ex.lunchF:0;
   const hasLunch = lunchF>lunchI;
 
   // só agendamentos não cancelados ocupam horário
@@ -1156,6 +1509,7 @@ function renderAgenda(){
                        .map(a=>[a.inicio, a.inicio+(Number(a.dur)||0)]);
   const busy = blocking.slice();
   if(hasLunch) busy.push([lunchI,lunchF]);
+  (ex?ex.pausas:[]).forEach(p=>busy.push([p[0],p[1]]));
   busy.sort((p,q)=>p[0]-q[0]);
 
   // calcula os períodos livres dentro do expediente
@@ -1167,6 +1521,7 @@ function renderAgenda(){
   const items=[];
   list.forEach(a=> items.push({ini:a.inicio, kind:'appt', a}));
   if(hasLunch && lunchF>openM && lunchI<closeM) items.push({ini:Math.max(lunchI,openM), fim:Math.min(lunchF,closeM), kind:'lunch'});
+  (ex?ex.pausas:[]).forEach(p=>items.push({ini:p[0],fim:p[1],kind:'lunch',txt:'🚫 '+(p[2]||'Folga')}));
   freeGaps.forEach(([s,e])=>{ if(e>s) items.push({ini:s, fim:e, kind:'free'}); });
   items.sort((x,y)=> (x.ini-y.ini) || (x.kind==='appt'?-1:1));
 
@@ -1188,7 +1543,7 @@ function renderAgenda(){
       row.innerHTML=`
         <div class="tl-time" style="color:var(--muted-2)">${m2t(it.ini)}</div>
         <div class="appt" style="background:var(--surface-2);border:1px solid var(--line);box-shadow:none;opacity:.9;min-height:0;padding:10px 14px">
-          <div style="flex:1"><div class="who" style="color:var(--muted)">🍽 Almoço</div>
+          <div style="flex:1"><div class="who" style="color:var(--muted)">${it.txt?esc(it.txt):'🍽 Almoço'}</div>
             <div class="svcs" style="color:var(--muted-2)">${m2t(it.ini)} – ${m2t(it.fim)}</div></div>
         </div>`;
       tl.appendChild(row); return;
@@ -1196,21 +1551,21 @@ function renderAgenda(){
     const a=it.a;
     const row=document.createElement('div'); row.className='tl-row';
     const statusPill = a.status==='concluido'?'<span class="pill" style="background:var(--green-dim);color:var(--green-bright)">Concluído</span>'
-      : a.status==='cancelado'?'<span class="pill" style="background:var(--red-dim);color:#e89c91">Cancelado</span>'
+      : a.status==='cancelado'?'<span class="pill" style="background:var(--red-dim);color:var(--red-texto)">Cancelado</span>'
       : '<span class="pill" style="background:var(--surface-3);color:var(--brass-bright)">Agendado</span>';
-    const waBtn = a.tel ? `<button class="btn btn-sm" style="background:#25D366;color:#053d23;border-color:#25D366" data-wa="${a.id}">📱 Lembrar</button>` : '';
+    const waBtn = a.tel ? `<button class="btn btn-sm" style="background:#25D366;color:#053d23;border-color:#25D366" data-wa="${esc(a.id)}">📱 Lembrar</button>` : '';
     const acts = a.status==='agendado'
       ? `${waBtn}
-         <button class="btn btn-green btn-sm" data-done="${a.id}">✓ Concluir</button>
-         <button class="btn btn-danger btn-sm" data-cancel="${a.id}">Cancelar</button>`
-      : `<button class="btn btn-ghost btn-sm" data-reopen="${a.id}">Reabrir</button>
-         <button class="icon-btn" data-del="${a.id}" title="Excluir">🗑</button>`;
+         <button class="btn btn-green btn-sm" data-done="${esc(a.id)}">✓ Concluir</button>
+         <button class="btn btn-danger btn-sm" data-cancel="${esc(a.id)}">Cancelar</button>`
+      : `<button class="btn btn-ghost btn-sm" data-reopen="${esc(a.id)}">Reabrir</button>
+         <button class="icon-btn" data-del="${esc(a.id)}" title="Excluir">🗑</button>`;
     row.innerHTML=`
       <div class="tl-time">${m2t(a.inicio)}<br><span style="font-size:11px;color:var(--muted-2)">${a.dur}min</span></div>
       <div class="appt ${a.status}">
         <div style="flex:1;min-width:140px">
-          <div class="who">${a.cliente||'Cliente'} ${statusPill}</div>
-          <div class="svcs">${a.servicos.map(s=>s.nome).join(' + ')}${a.tel?' · '+a.tel:''}</div>
+          <div class="who">${esc(a.cliente||'Cliente')} ${statusPill}</div>
+          <div class="svcs">${esc(a.servicos.map(s=>s.nome).join(' + '))}${a.tel?' · '+esc(a.tel):''}</div>
         </div>
         <div style="text-align:right">
           <div class="price">${brl(a.val)}</div>
@@ -1223,26 +1578,31 @@ function renderAgenda(){
   tl.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>setStatus(b.dataset.done,'concluido'));
   tl.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>setStatus(b.dataset.cancel,'cancelado'));
   tl.querySelectorAll('[data-reopen]').forEach(b=>b.onclick=()=>setStatus(b.dataset.reopen,'agendado'));
-  tl.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{ await dataDelete(b.dataset.del); toast('Agendamento excluído'); });
+  tl.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{ if(!confirm('Excluir este agendamento do histórico?')) return; try{ await dataDelete(b.dataset.del); toast('Agendamento excluído'); }catch(e){ toast('Não foi possível excluir',true); } });
   tl.querySelectorAll('[data-wa]').forEach(b=>b.onclick=()=>lembrarWhats(b.dataset.wa));
 }
 function lembrarWhats(id){
   const a=DB.agendamentos.find(x=>x.id===id); if(!a) return;
   let tel=String(a.tel||'').replace(/\D/g,'');
   if(!tel){ toast('Esse agendamento não tem telefone',true); return; }
-  if(tel.length<=11 && !tel.startsWith('55')) tel='55'+tel;   // adiciona DDI Brasil
+  if(tel.length<=11) tel='55'+tel;   // adiciona DDI Brasil
   const salao=DB.config.nomeSalao||'nosso salão';
   const svcs=(a.servicos||[]).map(s=>s.nome).join(' + ');
   const quando=fmtDay(a.data)+' às '+m2t(a.inicio);
-  let msg='Oi '+(a.cliente||'')+'! 💕 Passando pra lembrar do seu horário no '+salao+'.\n\n';
+  let msg='Oi '+(a.cliente||'')+'! Passando pra lembrar do seu horário no '+salao+'.\n\n';
   msg+='📅 '+quando+'\n';
-  if(svcs) msg+='💅 '+svcs+'\n';
+  if(svcs) msg+='✔️ '+svcs+'\n';
   if(a.endereco) msg+='📍 '+a.endereco+'\n';
-  msg+='\nQualquer coisa, é só chamar. Te esperamos! ✨';
+  msg+='\nQualquer coisa, é só chamar. Te esperamos!';
   const url='https://wa.me/'+tel+'?text='+encodeURIComponent(msg);
-  window.open(url,'_blank');
+  window.open(url,'_blank','noopener');
 }
-async function setStatus(id,st){ try{ await dataUpdate(id,{status:st}); toast(st==='concluido'?'Concluído ✓':st==='cancelado'?'Cancelado':'Reaberto'); }catch(e){ toast('Erro: '+(e.message||e),true);} }
+async function setStatus(id,st){
+  if(st==='agendado'){   // reabrir não pode cair em cima de outro cliente
+    const a=DB.agendamentos.find(x=>x.id===id);
+    if(a && apptsOf(a.barbeiroId,a.data).some(o=>o.id!==id && overlaps(a.inicio,a.inicio+a.dur,o.inicio,o.inicio+o.dur))){ toast('Esse horário já foi ocupado por outro cliente',true); return; }
+  }
+  try{ await dataUpdate(id,{status:st}); toast(st==='concluido'?'Concluído ✓':st==='cancelado'?'Cancelado':'Reaberto'); }catch(e){ toast('Erro: '+(e.message||e),true);} }
 
 // Encaixe (booking dentro do modal, pré-selecionando o barbeiro/data da agenda)
 $('#ag-new').onclick=()=>{
@@ -1251,12 +1611,13 @@ $('#ag-new').onclick=()=>{
   renderEncaixe();
 };
 function renderEncaixe(){
+  const antes={nome:$('#enc-name')?.value||'',tel:$('#enc-tel')?.value||'',email:$('#enc-email')?.value||''};  // não perder o que já foi digitado
   const dur=bkDur(); const val=bkVal();
-  const barberOpts=DB.barbeiros.map(b=>`<option value="${b.id}" ${bk.barbeiroId===b.id?'selected':''}>${b.nome}${b.funcao?' — '+b.funcao:''}</option>`).join('');
+  const barberOpts=DB.barbeiros.map(b=>`<option value="${b.id}" ${bk.barbeiroId===b.id?'selected':''}>${esc(b.nome)}${b.funcao?' — '+esc(b.funcao):''}</option>`).join('');
   const svcHtml=servicesFor(bk.barbeiroId).map(s=>`<div class="svc ${bk.svc.has(s.id)?'sel':''}" data-s="${s.id}">
-      <div style="flex:1"><div class="nm">${s.nome}</div><div class="meta">${s.dur} min</div></div>
+      <div style="flex:1"><div class="nm">${esc(s.nome)}</div><div class="meta">${s.dur} min</div></div>
       <div class="val">${brl(s.val)}</div><div class="check">✓</div></div>`).join('');
-  const slots=dur>0?buildSlots(bk.barbeiroId,bk.date,dur):[];
+  const slots=dur>0?buildSlots(bk.barbeiroId,bk.date,dur,true):[];
   const slotHtml=dur===0?'<div class="empty" style="padding:18px">Escolha os serviços</div>'
     : slots.map(s=>{ let c=s.status; if(s.status==='free'&&bk.slot===s.ini)c='sel';
         return `<div class="slot ${c}" ${s.status==='free'?`data-slot="${s.ini}"`:''}>${s.label}</div>`; }).join('');
@@ -1270,17 +1631,21 @@ function renderEncaixe(){
     <label class="fld">Horário</label>
     <div class="slots" style="margin-bottom:14px">${slotHtml}</div>
     <label class="fld">Cliente</label>
-    <input id="enc-name" placeholder="Nome" style="margin-bottom:10px" />
-    <input id="enc-tel" placeholder="Telefone (opcional)" style="margin-bottom:16px" />
+    <input id="enc-name" maxlength="80" placeholder="Nome" value="${esc(antes.nome)}" style="margin-bottom:10px" />
+    <input id="enc-tel" type="tel" maxlength="20" placeholder="Telefone (opcional)" value="${esc(antes.tel)}" style="margin-bottom:10px" />
+    <input id="enc-email" type="email" maxlength="120" placeholder="E-mail (opcional, para receber o lembrete)" value="${esc(antes.email)}" style="margin-bottom:16px" />
     <button class="btn btn-green" id="enc-go" style="width:100%" ${bk.slot==null?'disabled':''}>
       ${dur>0?`Agendar · ${brl(val)} · ${dur}min`:'Agendar'}</button>`;
   $('#enc-barber').onchange=e=>{ bk.barbeiroId=e.target.value; bk.slot=null; pruneSvc(); renderEncaixe(); };
   $('#enc-date').onchange=e=>{ bk.date=e.target.value; bk.slot=null; renderEncaixe(); };
   $('#enc-wrap').querySelectorAll('[data-s]').forEach(el=>el.onclick=()=>{ const id=el.dataset.s; bk.svc.has(id)?bk.svc.delete(id):bk.svc.add(id); bk.slot=null; renderEncaixe(); });
   $('#enc-wrap').querySelectorAll('[data-slot]').forEach(el=>el.onclick=()=>{ bk.slot=+el.dataset.slot; renderEncaixe(); });
-  const go=$('#enc-go'); if(go) go.onclick=()=>{
-    const nome=$('#enc-name').value.trim()||'Encaixe';
-    confirmBooking(nome,$('#enc-tel').value.trim());
+  const go=$('#enc-go'); if(go) go.onclick=async()=>{
+    const nome=$('#enc-name').value.trim()||'Encaixe', email=$('#enc-email').value.trim();
+    if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast('E-mail inválido',true); return; }
+    go.disabled=true;
+    const ok=await confirmBooking(nome,$('#enc-tel').value.trim(),email);
+    if(!ok && document.body.contains(go)) go.disabled=false;
     renderAgenda();
   };
 }
@@ -1291,7 +1656,7 @@ function dashData(){
   const bid=$('#db-barber').value;
   let aps=DB.agendamentos.filter(a=>a.status!=='cancelado');
   if(bid) aps=aps.filter(a=>a.barbeiroId===bid);
-  if(period>0){ const lim=new Date(); lim.setDate(lim.getDate()-period+1); const ls=dstr(lim); aps=aps.filter(a=>a.data>=ls); }
+  if(period>0){ const lim=new Date(); lim.setDate(lim.getDate()-period+1); const ls=dstr(lim), hoje=todayStr(); aps=aps.filter(a=>a.data>=ls && a.data<=hoje); }  // futuro não é faturamento
   return {aps,period,bid};
 }
 function renderDash(){
@@ -1308,7 +1673,7 @@ function renderDash(){
 
   // por hora
   const byHour={}; for(let h=t2m(DB.config.open); h<t2m(DB.config.close); h+=60){ byHour[Math.floor(h/60)]=0; }
-  aps.forEach(a=>{ const h=Math.floor(a.inicio/60); if(h in byHour) byHour[h]++; });
+  aps.forEach(a=>{ const h=Math.floor(a.inicio/60); byHour[h]=(byHour[h]||0)+1; });
   // por dia da semana
   const byDow=[0,0,0,0,0,0,0]; aps.forEach(a=>{ byDow[parseD(a.data).getDay()]++; });
   // serviços
@@ -1318,7 +1683,7 @@ function renderDash(){
   const peakHour=Object.entries(byHour).sort((a,b)=>b[1]-a[1])[0];
   const peakDow=byDow.indexOf(Math.max(...byDow));
   $('#db-kpis').innerHTML=`
-    <div class="kpi"><div class="lab">Faturamento</div><div class="num brass">${brl(fat)}</div><div class="sub">${period>0?'últimos '+period+' dias':'todo o período'}</div></div>
+    <div class="kpi"><div class="lab">Faturamento</div><div class="num brass">${brl(fat)}</div><div class="sub">${brl(aps.filter(a=>a.status==='concluido').reduce((s,a)=>s+a.val,0))} já concluído</div></div>
     <div class="kpi"><div class="lab">Atendimentos</div><div class="num">${n}</div><div class="sub">${aps.filter(a=>a.status==='concluido').length} concluídos</div></div>
     <div class="kpi"><div class="lab">Ticket médio</div><div class="num">${brl(ticket)}</div><div class="sub">por atendimento</div></div>
     <div class="kpi"><div class="lab">Horário de pico</div><div class="num">${peakHour&&peakHour[1]>0?peakHour[0]+'h':'—'}</div><div class="sub">${peakHour&&peakHour[1]>0?peakHour[1]+' atendimentos':'sem dados'}</div></div>
@@ -1341,7 +1706,7 @@ function renderDash(){
   // top serviços
   const top=Object.entries(bySvc).sort((a,b)=>b[1].n-a[1].n);
   $('#db-top').innerHTML = top.length? top.map(([nm,o],i)=>`
-    <div class="toprow"><div><span class="rank">${i+1}</span>${nm}</div>
+    <div class="toprow"><div><span class="rank">${i+1}</span>${esc(nm)}</div>
     <div style="text-align:right"><strong>${o.n}</strong> <span class="muted" style="font-size:12px">· ${brl(o.v)}</span></div></div>`).join('')
     : '<div class="empty">Sem dados no período.</div>';
 }
@@ -1359,23 +1724,87 @@ function drawBars(sel, data, opts){
   });
 }
 
+/* ===================== MINHA ASSINATURA ===================== */
+function renderAssinatura(){
+  const el=$('#cfg-assin'); if(!el) return;
+  const a=DB.assin, c=DB.cob, preco=(window.AGENDA||{}).preco||0;
+  const dt=ms=>new Date(ms).toLocaleDateString('pt-BR');
+  let h='';
+  if(!a||a.plano==='definir') h='<p>Sua conta está ativa.</p>';
+  else if(a.plano==='cortesia') h='<p>Conta ativa, sem mensalidade.</p>';
+  else h=`<p><strong>${a.plano==='teste'?'Teste grátis':'Plano mensal'}</strong> · ${DB.ativo?(a.validadeMs>Date.now()?'válido até ':'venceu em '):'pausado desde '}${dt(a.validadeMs||Date.now())}</p>`;
+  if(a && a.plano!=='cortesia' && a.plano!=='definir'){
+    if(c && c.status==='pendente' && c.expiraMs>Date.now()){
+      h+=`<p style="margin:12px 0 8px">Pix de <strong>${brl(c.valor)}</strong>, válido até ${dt(c.expiraMs)}. A liberação é automática e leva até 15 minutos.</p>
+        ${/^[A-Za-z0-9+/=]+$/.test(c.qrBase64||'')?`<img alt="QR Code do Pix" src="data:image/png;base64,${c.qrBase64}" style="width:190px;height:190px;background:#fff;padding:8px;border-radius:10px;display:block;margin-bottom:10px" />`:''}
+        <div class="link-box"><input readonly id="px-cod" value="${esc(c.qr||'')}" /><button class="btn btn-green btn-sm" id="px-copia">Copiar Pix</button></div>`;
+    } else h+=`<p style="margin:12px 0;color:var(--muted)">Mensalidade de ${brl(preco)}. O código Pix aparece aqui em até 15 minutos.</p><button class="btn btn-green btn-sm" id="px-gera">Pagar com Pix</button>`;
+  }
+  el.innerHTML=h;
+  if($('#px-copia')) $('#px-copia').onclick=()=>navigator.clipboard?.writeText(c.qr).then(()=>toast('Código Pix copiado ✓')).catch(()=>{ $('#px-cod').select(); toast('Selecione e copie o código',true); });
+  if($('#px-gera')) $('#px-gera').onclick=async e=>{ e.target.disabled=true;
+    try{ await fb.setDoc(fb.doc(fb.db,'pedidosPix',currentSalonId),{em:Date.now()}); toast('Pedido feito. O Pix aparece aqui em até 15 minutos.'); }catch(x){ e.target.disabled=false; toast('Não foi possível pedir agora',true); } };
+}
+
+/* ===================== FOLGAS E FERIADOS ===================== */
+function pascoa(y){ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114; return new Date(y,Math.floor(n/31)-1,n%31+1); }
+function feriadosNacionais(y){
+  const s=pascoa(y); s.setDate(s.getDate()-2);
+  return [['01-01','Confraternização Universal'],['04-21','Tiradentes'],['05-01','Dia do Trabalho'],['09-07','Independência'],['10-12','Nossa Senhora Aparecida'],['11-02','Finados'],['11-15','Proclamação da República'],['11-20','Consciência Negra'],['12-25','Natal']]
+    .map(([d,m])=>({data:y+'-'+d,motivo:m})).concat({data:dstr(s),motivo:'Sexta-feira Santa'});
+}
+function renderFolgas(){
+  const sel=$('#fg-quem'); if(!sel) return;
+  sel.innerHTML='<option value="">Estabelecimento inteiro</option>'+DB.barbeiros.map(b=>`<option value="${esc(b.id)}">${esc(b.nome)}</option>`).join('');
+  const hoje=todayStr(), br=d=>d.split('-').reverse().join('/');
+  const l=(DB.config.folgas||[]).filter(f=>(f.dataFim||f.data)>=hoje).sort((a,b)=>a.data.localeCompare(b.data));
+  $('#fg-lista').innerHTML=l.length?l.map(f=>`<div class="toprow"><div><strong>${br(f.data)}${f.dataFim&&f.dataFim!==f.data?' a '+br(f.dataFim):''}</strong>${f.ini&&f.fim?' · '+esc(f.ini)+' às '+esc(f.fim):''}
+    <div class="muted" style="font-size:12px">${esc(f.barbeiroId?(DB.barbeiros.find(b=>b.id===f.barbeiroId)?.nome||'Profissional removido'):'Todos')}${f.motivo?' · '+esc(f.motivo):''}</div></div><button class="icon-btn" data-fgx="${esc(f.id)}" aria-label="Remover folga">🗑</button></div>`).join(''):'<div class="muted" style="font-size:13px">Nenhuma folga cadastrada.</div>';
+  $('#fg-lista').querySelectorAll('[data-fgx]').forEach(b=>b.onclick=async()=>{ DB.config.folgas=DB.config.folgas.filter(f=>f.id!==b.dataset.fgx); await salvaLista(); renderFolgas(); });
+}
+async function addFolgas(novas){
+  const hoje=todayStr();
+  DB.config.folgas=(DB.config.folgas||[]).filter(f=>(f.dataFim||f.data)>=hoje).concat(novas.map(f=>({id:uid()+Math.random().toString(36).slice(2,5),...f})));
+  await salvaLista(); renderFolgas();
+  const n=DB.agendamentos.filter(a=>a.status==='agendado'&&a.data>=hoje&&novas.some(f=>(!f.barbeiroId||f.barbeiroId===a.barbeiroId)&&a.data>=f.data&&a.data<=(f.dataFim||f.data)&&(!f.ini||!f.fim||overlaps(a.inicio,a.inicio+a.dur,t2m(f.ini),t2m(f.fim))))).length;
+  if(n) toast('Atenção: '+n+' horário(s) já marcado(s) nesse período. Avise os clientes.',true);
+}
+$('#fg-add').onclick=async()=>{
+  const f={data:$('#fg-de').value,dataFim:$('#fg-ate').value,ini:$('#fg-hi').value,fim:$('#fg-hf').value,barbeiroId:$('#fg-quem').value,motivo:$('#fg-mot').value.trim()};
+  if(!f.data){ toast('Informe o dia',true); return; }
+  if(f.dataFim&&f.dataFim<f.data){ toast('A data final vem antes da inicial',true); return; }
+  if((f.ini||f.fim)&&(!f.ini||!f.fim||t2m(f.fim)<=t2m(f.ini))){ toast('Confira o horário da folga',true); return; }
+  await addFolgas([f]); ['#fg-de','#fg-ate','#fg-hi','#fg-hf','#fg-mot'].forEach(x=>$(x).value='');
+};
+$('#fg-fer').onclick=async()=>{
+  const y=new Date().getFullYear(), tem=new Set((DB.config.folgas||[]).filter(f=>!f.barbeiroId).map(f=>f.data));
+  const novas=[...feriadosNacionais(y),...feriadosNacionais(y+1)].filter(f=>f.data>=todayStr()&&!tem.has(f.data));
+  if(!novas.length){ toast('Os feriados já estão na lista'); return; }
+  await addFolgas(novas);
+};
+
 /* ===================== CONFIG ===================== */
-function renderConfig(){
+function renderConfig(){ renderListas(); renderFormAjustes(); renderFolgas(); renderAssinatura(); }
+async function salvaLista(){ try{ await saveSettings(); toast('Salvo ✓'); }catch(e){ toast('Não foi possível salvar',true); } }
+function renderListas(){
   // serviços
   const sc=$('#cfg-services'); sc.innerHTML='';
   DB.servicos.forEach((s,i)=>{
     const r=document.createElement('div'); r.className='svc-edit';
-    r.innerHTML=`<input value="${s.nome}" data-f="nome" data-i="${i}" />
-      <input type="number" value="${s.dur}" data-f="dur" data-i="${i}" />
-      <input type="number" value="${s.val}" data-f="val" data-i="${i}" />
+    r.innerHTML=`<input value="${esc(s.nome)}" maxlength="80" data-f="nome" data-i="${i}" />
+      <input type="number" min="5" step="5" value="${s.dur}" data-f="dur" data-i="${i}" />
+      <input type="number" min="0" step="0.01" value="${s.val}" data-f="val" data-i="${i}" />
       <button class="icon-btn" data-del="${i}">🗑</button>`;
     sc.appendChild(r);
   });
   sc.querySelectorAll('input').forEach(inp=>inp.onchange=()=>{
     const i=+inp.dataset.i, f=inp.dataset.f;
-    DB.servicos[i][f]= f==='nome'?inp.value:(+inp.value||0);
+    if(f==='nome') DB.servicos[i].nome=inp.value.trim()||DB.servicos[i].nome;
+    else if(f==='dur') DB.servicos[i].dur=Math.max(5,Math.round(+inp.value||0));   // 0 ou negativo travava a tela
+    else DB.servicos[i].val=Math.max(0,+inp.value||0);
+    inp.value=DB.servicos[i][f]; salvaLista();
   });
-  sc.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{ DB.servicos.splice(+b.dataset.del,1); await saveSettings(); renderConfig(); });
+  sc.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{ DB.servicos.splice(+b.dataset.del,1); await salvaLista(); renderListas(); });
 
   // profissionais (nome + função + especialidades)
   const bc=$('#cfg-barbers'); bc.innerHTML='';
@@ -1383,32 +1812,56 @@ function renderConfig(){
     if(!Array.isArray(b.servicos)) b.servicos=[];
     const card=document.createElement('div');
     card.style.cssText='border:1px solid var(--line);border-radius:11px;padding:12px;margin-bottom:10px';
-    const chips=DB.servicos.map(s=>`<span class="spec-chip ${b.servicos.includes(s.id)?'on':''}" data-pi="${i}" data-sid="${s.id}">${s.nome}</span>`).join('');
+    const chips=DB.servicos.map(s=>`<span class="spec-chip ${b.servicos.includes(s.id)?'on':''}" data-pi="${i}" data-sid="${s.id}">${esc(s.nome)}</span>`).join('');
     card.innerHTML=`
       <div style="display:flex;gap:8px;margin-bottom:8px">
-        <input value="${b.nome}" data-bi="${i}" data-bf="nome" placeholder="Nome" style="flex:1" />
-        <input value="${b.funcao||''}" data-bi="${i}" data-bf="funcao" placeholder="Função (ex: Cabeleireira)" style="flex:1" />
+        <input value="${esc(b.nome)}" maxlength="60" data-bi="${i}" data-bf="nome" placeholder="Nome" style="flex:1" />
+        <input value="${esc(b.funcao||'')}" maxlength="60" data-bi="${i}" data-bf="funcao" placeholder="Função (ex: Cabeleireira)" style="flex:1" />
         <button class="icon-btn" data-bdel="${i}">🗑</button>
       </div>
       <div class="muted" style="font-size:11px;margin-bottom:6px">Faz (vazio = faz tudo):</div>
-      <div class="chips">${chips}</div>`;
+      <div class="chips">${chips}</div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:12px;cursor:pointer"><input type="checkbox" data-hp="${i}" ${b.horario?'checked':''} style="width:18px;height:18px;padding:0;appearance:auto;-webkit-appearance:auto" /> Tem horário próprio</label>
+      ${b.horario?`<div class="cfg-grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-top:10px">
+        ${[['open','Entra às'],['close','Sai às'],['lunchI','Almoço início'],['lunchF','Almoço fim']].map(([k,n])=>`<div><label class="fld">${n}</label><input type="time" data-hi="${i}" data-hk="${k}" value="${esc(b.horario[k]||'')}" /></div>`).join('')}</div>
+        <div class="day-toggle" style="margin-top:10px">${DOW.map((d,k)=>`<button class="${b.horario.days.includes(k)?'on':''}" data-hdi="${i}" data-hd="${k}">${d}</button>`).join('')}</div>`:''}`;
     bc.appendChild(card);
   });
-  bc.querySelectorAll('input[data-bi]').forEach(inp=>inp.onchange=()=>{ DB.barbeiros[+inp.dataset.bi][inp.dataset.bf]=inp.value; });
+  bc.querySelectorAll('input[data-bi]').forEach(inp=>inp.onchange=()=>{ const b=DB.barbeiros[+inp.dataset.bi], f=inp.dataset.bf, v=inp.value.trim(); b[f]= f==='nome'?(v||b.nome):v; inp.value=b[f]; salvaLista(); });
   bc.querySelectorAll('.spec-chip').forEach(c=>c.onclick=async()=>{
     const pi=+c.dataset.pi, sid=c.dataset.sid, arr=DB.barbeiros[pi].servicos;
     const k=arr.indexOf(sid); if(k>=0) arr.splice(k,1); else arr.push(sid);
-    await saveSettings(); renderConfig();
+    await salvaLista(); renderListas();
+  });
+  bc.querySelectorAll('[data-hp]').forEach(c=>c.onchange=async()=>{
+    const b=DB.barbeiros[+c.dataset.hp], g=DB.config;
+    if(c.checked) b.horario={open:g.open,close:g.close,lunchI:g.lunchI,lunchF:g.lunchF,days:[...g.days]}; else delete b.horario;
+    await salvaLista(); renderListas();
+  });
+  bc.querySelectorAll('[data-hi]').forEach(c=>c.onchange=async()=>{
+    const h=DB.barbeiros[+c.dataset.hi].horario, novo={...h,[c.dataset.hk]:c.value};
+    if(!novo.open||!novo.close||t2m(novo.close)<=t2m(novo.open)||t2m(novo.lunchF)<t2m(novo.lunchI)){ toast('Confira o horário: a saída vem depois da entrada',true); c.value=h[c.dataset.hk]; return; }
+    h[c.dataset.hk]=c.value; await salvaLista();
+  });
+  bc.querySelectorAll('[data-hd]').forEach(c=>c.onclick=async()=>{
+    const d=DB.barbeiros[+c.dataset.hdi].horario.days, k=d.indexOf(+c.dataset.hd); if(k>=0) d.splice(k,1); else d.push(+c.dataset.hd);
+    await salvaLista(); renderListas();
   });
   bc.querySelectorAll('[data-bdel]').forEach(b=>b.onclick=async()=>{
     if(DB.barbeiros.length<=1){ toast('Mantenha ao menos 1 profissional',true); return; }
-    DB.barbeiros.splice(+b.dataset.bdel,1); await saveSettings(); renderConfig();
+    const alvo=DB.barbeiros[+b.dataset.bdel];
+    if(DB.agendamentos.some(a=>a.barbeiroId===alvo.id && a.status==='agendado' && a.data>=todayStr())){ toast('Esse profissional tem horários marcados. Conclua ou cancele antes.',true); return; }
+    if(!confirm('Remover '+alvo.nome+'?')) return;
+    DB.barbeiros.splice(+b.dataset.bdel,1); await salvaLista(); renderListas();
   });
 
+}
+function renderFormAjustes(){
   // horários
   $('#cfg-open').value=DB.config.open; $('#cfg-close').value=DB.config.close;
   $('#cfg-lunch-i').value=DB.config.lunchI; $('#cfg-lunch-f').value=DB.config.lunchF;
   $('#cfg-slot').value=DB.config.slot;
+  $('#cfg-vespera').checked=DB.config.lembreteVespera!==false; $('#cfg-login').checked=!!DB.config.exigeLogin;
   $('#cfg-nome-salao').value=DB.config.nomeSalao||'';
   $('#cfg-tema').value=DB.config.tema||'salao';
   const temaBase = (THEMES[DB.config.tema]||THEMES.salao)['--brass'];
@@ -1424,15 +1877,20 @@ function renderConfig(){
 
   const uid = currentSalonId||'';
   $('#storage-note').innerHTML = CLOUD
-    ? `<span style="color:var(--green-bright)">● Modo online</span> — login: ${currentUser?.email||''} · ID: ${uid.slice(0,8)}...`
+    ? `<span style="color:var(--green-bright)">● Modo online</span> — login: ${esc(currentUser?.email||'')} · ID: ${uid.slice(0,8)}...`
     : '● Demonstração local — sem Firebase configurado.';
 }
-$('#cfg-add-svc').onclick=async()=>{ DB.servicos.push({id:uid(),nome:'Novo serviço',dur:20,val:30}); await saveSettings(); renderConfig(); };
-$('#cfg-add-barber').onclick=async()=>{ const v=$('#cfg-new-barber').value.trim(); if(!v)return; DB.barbeiros.push({id:uid(),nome:v,funcao:'',servicos:[]}); $('#cfg-new-barber').value=''; await saveSettings(); renderConfig(); };
+$('#cfg-add-svc').onclick=async()=>{ DB.servicos.push({id:uid(),nome:'Novo serviço',dur:20,val:30}); await salvaLista(); renderListas(); };
+$('#cfg-add-barber').onclick=async()=>{ const v=$('#cfg-new-barber').value.trim(); if(!v)return; DB.barbeiros.push({id:uid(),nome:v,funcao:'',servicos:[]}); $('#cfg-new-barber').value=''; await salvaLista(); renderListas(); };
 $('#cfg-save').onclick=async()=>{
+  const ab=$('#cfg-open').value, fe=$('#cfg-close').value, ai=$('#cfg-lunch-i').value, af=$('#cfg-lunch-f').value;
+  if(!ab||!fe||t2m(fe)<=t2m(ab)){ toast('O horário de fechar precisa ser depois do de abrir',true); return; }
+  if((ai||af)&&(!ai||!af||t2m(af)<t2m(ai))){ toast('Confira o horário de almoço',true); return; }
+  if(!$('#cfg-days').querySelector('button.on')){ toast('Marque ao menos um dia de funcionamento',true); return; }
   DB.config.open=$('#cfg-open').value; DB.config.close=$('#cfg-close').value;
   DB.config.lunchI=$('#cfg-lunch-i').value; DB.config.lunchF=$('#cfg-lunch-f').value;
   DB.config.slot=+$('#cfg-slot').value;
+  DB.config.lembreteVespera=$('#cfg-vespera').checked; DB.config.exigeLogin=$('#cfg-login').checked;
   DB.config.nomeSalao=$('#cfg-nome-salao').value.trim();
   DB.config.endereco=$('#cfg-endereco').value.trim();
   DB.config.tema=$('#cfg-tema').value;
@@ -1440,7 +1898,7 @@ $('#cfg-save').onclick=async()=>{
   applyTheme();
   updateBrandName();
   DB.config.days=[...$('#cfg-days').querySelectorAll('button.on')].map(b=>+b.dataset.d);
-  await saveSettings(); toast('Ajustes salvos ✓');
+  try{ await saveSettings(); toast('Ajustes salvos ✓'); }catch(e){ toast('Não foi possível salvar. Verifique a internet.',true); return; }
   bk.barbeiroId=DB.barbeiros[0]?.id; bk.svc.clear(); bk.slot=null;
   refreshAll();
 };
@@ -1468,7 +1926,7 @@ function applyRole(){
   const btn=$('#auth-btn');
   if(isOwnerMode){ btn.innerHTML='🔓 Sair'; btn.onclick=doLogout; }
   else if(!getUrlParam('s')){ btn.innerHTML='🔑 Entrar'; btn.onclick=()=>{ if(CLOUD) showAuthOverlay(); }; }
-  else { btn.style.display='none'; }   // página de cliente (?s=...) não mostra botão
+  else botaoCliente();                  // página do cliente: login opcional
   if(!isOwnerMode) goTab('cliente');
 }
 function goTab(name){
@@ -1523,7 +1981,12 @@ function refreshAll(){
   tickClock(); setInterval(tickClock,30000);
   if(CLOUD){
     try{ await initCloud(); }
-    catch(e){ console.error(e); toast('Erro ao conectar. Verifique as chaves do Firebase.',true); }
+    catch(e){
+      console.error(e); hideAuthOverlay();
+      const inval=e.code==='app/link-invalido', b=$('#suspended-banner');
+      b.textContent=inval?'Link de agendamento inválido. Confira o endereço com o estabelecimento.':'Não foi possível conectar. Verifique sua internet e recarregue a página.';
+      b.style.display='block'; $('#panel-cliente').style.display='none'; $('#auth-btn').style.display='none';
+    }
   } else {
     // Modo local de demonstração (Firebase não configurado)
     const saved=Store.get(KEY);
@@ -1538,7 +2001,7 @@ function refreshAll(){
   <div class="auth-card">
     <div class="auth-brand">
       <div class="mark">❀</div>
-      <h1 id="auth-title">SALÃO</h1>
+      <h1 id="auth-title">AGENDA SALÃO</h1>
       <div class="tag">sistema de agendamentos</div>
     </div>
     <div id="auth-login-panel">
@@ -1573,6 +2036,7 @@ function refreshAll(){
         <button type="button" id="ar-pw2-eye" aria-label="Mostrar senha" title="Mostrar senha"
           style="position:absolute;top:50%;right:8px;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:18px;line-height:1;color:var(--muted);padding:6px">👁</button>
       </div>
+      <label style="display:flex;gap:9px;align-items:flex-start;font-size:13px;margin-bottom:16px;cursor:pointer"><input type="checkbox" id="ar-aceite" style="width:18px;height:18px;padding:0;flex:none;appearance:auto;-webkit-appearance:auto" /> <span>Li e aceito os <a href="termos.html" target="_blank" style="color:var(--brass)">termos de uso</a> e a <a href="privacidade.html" target="_blank" style="color:var(--brass)">política de privacidade</a></span></label>
       <button class="btn btn-green" id="ar-go" style="width:100%;margin-bottom:14px">Criar minha conta</button>
       <button class="auth-link" id="ar-to-login">← Já tenho conta</button>
     </div>

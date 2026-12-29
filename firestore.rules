@@ -1,20 +1,107 @@
 rules_version = '2';
+
+// - Dados pessoais ficam em /agendamentos: só o DONO (e o próprio cliente logado) lê.
+// - Disponibilidade, sem dados pessoais, fica em /ocupados: leitura pública.
+// - /assinaturas controla teste, vencimento e bloqueio. /admins/{uid} define quem administra.
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /saloes/{salonId} {
 
-      // Config: qualquer um lê (necessário para a página de agendamento)
-      // Só o dono autenticado escreve
-      match /config/{doc} {
+    function dono(salonId){ return request.auth != null && request.auth.uid == salonId; }
+    function logado(uid){ return request.auth != null && request.auth.uid == uid; }
+    function ehAdmin(){ return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+
+    function assinatura(salonId){ return get(/databases/$(database)/documents/assinaturas/$(salonId)).data; }
+    // Sem documento = ativo (o robô cria). validadeMs 0 = sem prazo. 3 dias de tolerância.
+    function salaoAtivo(salonId){
+      return !exists(/databases/$(database)/documents/assinaturas/$(salonId))
+        || (assinatura(salonId).get('ativo', true) != false
+            && (assinatura(salonId).get('validadeMs', 0) == 0
+                || request.time.toMillis() < assinatura(salonId).get('validadeMs', 0) + 259200000));
+    }
+    function loginOk(salonId){
+      return request.auth != null
+        || get(/databases/$(database)/documents/saloes/$(salonId)/config/main).data.config.get('exigeLogin', false) == false;
+    }
+    function horarioValido(d){
+      return d.barbeiroId is string && d.barbeiroId.size() > 0 && d.barbeiroId.size() <= 80
+        && d.data is string && d.data.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.inicio is number && d.inicio >= 0 && d.inicio < 1440
+        && d.dur is number && d.dur >= 5 && d.dur <= 1440
+        && d.status == 'agendado';
+    }
+
+    match /admins/{uid} { allow get: if logado(uid); allow list, write: if false; }
+
+    match /assinaturas/{salonId} {
+      allow get: if true;
+      allow list, update, delete: if ehAdmin();
+      allow create: if ehAdmin()
+        || (dono(salonId)                       // conta nova: só pode se dar o teste de 14 dias
+            && request.resource.data.keys().hasOnly(['plano','ativo','criadoMs','validadeMs'])
+            && request.resource.data.plano == 'teste'
+            && request.resource.data.ativo == true
+            && request.resource.data.validadeMs is number
+            && request.resource.data.validadeMs > request.time.toMillis()
+            && request.resource.data.validadeMs <= request.time.toMillis() + 1210200000);
+      match /pagamentos/{pid} {
+        allow read: if dono(salonId) || ehAdmin();
+        allow write: if ehAdmin();
+      }
+    }
+    match /cobrancas/{salonId}    { allow get: if dono(salonId) || ehAdmin(); allow list: if ehAdmin(); allow write: if false; }
+    match /pedidosPix/{salonId}   { allow create, update: if dono(salonId) && request.resource.data.keys().hasOnly(['em']) && request.resource.data.em is number; }
+    match /admin_saloes/{salonId} { allow read: if ehAdmin(); allow write: if false; }
+    match /sistema/{id}           { allow read: if ehAdmin(); allow write: if false; }
+
+    match /saloes/{salonId} {
+      match /config/{docId} {
         allow read: if true;
-        allow write: if request.auth != null && request.auth.uid == salonId;
+        allow write: if dono(salonId);
       }
 
-      // Agendamentos: qualquer um lê/cria (clientes verificam horários e agendam)
-      // Só o dono atualiza/exclui (concluir, cancelar, excluir)
-      match /agendamentos/{id} {
-        allow read, create: if true;
-        allow update, delete: if request.auth != null && request.auth.uid == salonId;
+      match /agendamentos/{agId} {
+        allow read, write: if dono(salonId);
+        // Cliente logado vê só os PRÓPRIOS horários...
+        allow read: if request.auth != null && resource.data.get('clienteUid', '') == request.auth.uid;
+        // ...e só pode cancelar ou remarcar, antes do início, sem mudar mais nada
+        allow update: if request.auth != null && resource.data.get('clienteUid', '') == request.auth.uid
+          && resource.data.status == 'agendado'
+          && resource.data.startTs > request.time.toMillis()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','canceladoPor'])
+          && request.resource.data.status == 'cancelado'
+          && request.resource.data.canceladoPor in ['cliente','remarcado'];
+        allow create: if salaoAtivo(salonId) && loginOk(salonId)
+          && horarioValido(request.resource.data)
+          && request.resource.data.keys().hasOnly(['barbeiroId','data','inicio','dur','val','servicos','cliente',
+               'tel','email','status','endereco','salonName','criadoEm','startTs','reminded','clienteUid','pushToken'])
+          && (!('clienteUid' in request.resource.data) || logado(request.resource.data.clienteUid))
+          && (!('pushToken' in request.resource.data) || (request.resource.data.pushToken is string && request.resource.data.pushToken.size() <= 4096))
+          && request.resource.data.reminded == false
+          && request.resource.data.cliente is string
+          && request.resource.data.cliente.size() > 0 && request.resource.data.cliente.size() <= 80
+          && request.resource.data.email is string && request.resource.data.email.size() <= 120
+          && request.resource.data.tel is string && request.resource.data.tel.size() <= 30
+          && request.resource.data.servicos is list && request.resource.data.servicos.size() <= 30
+          && request.resource.data.startTs is number
+          && request.resource.data.startTs > request.time.toMillis() - 3600000
+          && existsAfter(/databases/$(database)/documents/saloes/$(salonId)/ocupados/$(agId));
+      }
+
+      match /ocupados/{ocId} {
+        allow read: if true;
+        allow create: if dono(salonId)
+          || (salaoAtivo(salonId)
+              && horarioValido(request.resource.data)
+              && request.resource.data.keys().hasOnly(['barbeiroId','data','inicio','dur','status'])
+              && existsAfter(/databases/$(database)/documents/saloes/$(salonId)/agendamentos/$(ocId)));
+        allow update, delete: if dono(salonId);
+        // Acompanha o cancelamento feito pelo próprio cliente
+        allow update: if request.auth != null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status == 'cancelado'
+          && getAfter(/databases/$(database)/documents/saloes/$(salonId)/agendamentos/$(ocId)).data.get('clienteUid', '') == request.auth.uid
+          && getAfter(/databases/$(database)/documents/saloes/$(salonId)/agendamentos/$(ocId)).data.status == 'cancelado';
       }
     }
   }
