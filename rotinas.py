@@ -189,7 +189,7 @@ def decifrar(blob, senha):
 def exportar(db, ids):
     """{caminho do documento: conteúdo}. 'ocupados' fica fora: é refeito a partir dos agendamentos."""
     out = {}
-    for col in ("assinaturas", "admins", "cobrancas"):
+    for col in ("assinaturas", "admins", "cobrancas", "clientes"):
         for d in db.collection(col).stream():
             out[f"{col}/{d.id}"] = d.to_dict()
     for sid in ids:

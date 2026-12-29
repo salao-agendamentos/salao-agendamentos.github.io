@@ -65,6 +65,15 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/saloes/$(request.resource.data.salonId)/config/main);
     }
 
+    // Nome e WhatsApp de quem tem conta de cliente: só a própria pessoa lê e altera
+    match /clientes/{uid} {
+      allow get, delete: if logado(uid);
+      allow create, update: if logado(uid)
+        && request.resource.data.keys().hasOnly(['nome','tel'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 80
+        && request.resource.data.tel is string && request.resource.data.tel.size() <= 30;
+    }
+
     match /saloes/{salonId} {
       match /config/{docId} {
         allow read: if true;
