@@ -1,6 +1,6 @@
 /* Ajustes gerais do Agenda Salão. Este arquivo é PÚBLICO: nunca coloque senha ou token aqui. */
 window.AGENDA = {
-  preco: 49.90,          // mensalidade mostrada no site
+  // a mensalidade não fica aqui: ela é definida no painel (admin.html)
   diasTeste: 14,         // dias de teste grátis (se mudar, mude também em firestore.rules)
   responsavel: "Eduardo Henrique de Matos",       // seu nome completo ou razão social (termos e privacidade)
   documento: "",         // CPF ou CNPJ (opcional)

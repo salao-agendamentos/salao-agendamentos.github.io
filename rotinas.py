@@ -25,7 +25,6 @@ from google.cloud.firestore_v1 import FieldFilter
 import send_reminders as sr
 
 DIA = 86400000
-PRECO = float(os.environ.get("PRECO") or "49.90")
 MP_TOKEN = os.environ.get("MP_ACCESS_TOKEN", "").strip()
 BACKUP_SENHA = os.environ.get("BACKUP_SENHA", "").strip()
 BACKUP_EMAIL = os.environ.get("BACKUP_EMAIL", "").strip() or sr.SMTP_USER
@@ -64,15 +63,25 @@ def mp(metodo, url, **kw):
     return resp.json()
 
 
+def preco_de(db, sid):
+    """Valor definido no painel: o do salão ou, se não houver, o padrão. Sem valor, não cobra."""
+    for doc in (sid, "padrao"):
+        v = (db.collection("precos").document(doc).get().to_dict() or {}).get("valor")
+        if v:
+            return round(float(v), 2)
+    raise RuntimeError("mensalidade não definida no painel")
+
+
 def criar_pix(db, sid, agora):
+    preco = preco_de(db, sid)
     email = auth.get_user(sid).email
     expira = datetime.now(sr.TZ) + timedelta(days=10)
     p = mp("POST", MP_API, headers={"X-Idempotency-Key": str(uuid.uuid4())}, json={
-        "transaction_amount": round(PRECO, 2), "description": "Agenda Salão - mensalidade",
+        "transaction_amount": preco, "description": "Agenda Salão - mensalidade",
         "payment_method_id": "pix", "payer": {"email": email}, "external_reference": sid,
         "date_of_expiration": expira.isoformat(timespec="milliseconds")})
     t = p["point_of_interaction"]["transaction_data"]
-    cob = {"paymentId": str(p["id"]), "status": "pendente", "valor": PRECO, "criadaMs": agora,
+    cob = {"paymentId": str(p["id"]), "status": "pendente", "valor": preco, "criadaMs": agora,
            "expiraMs": int(expira.timestamp() * 1000), "qr": t.get("qr_code", ""),
            "qrBase64": t.get("qr_code_base64", ""), "link": t.get("ticket_url", "")}
     db.collection("cobrancas").document(sid).set(cob)
@@ -82,7 +91,7 @@ def criar_pix(db, sid, agora):
 def avisar_cobranca(cob, email, a):
     venc = datetime.fromtimestamp((a.get("validadeMs") or agora_ms()) / 1000, tz=sr.TZ).strftime("%d/%m/%Y")
     teste = a.get("plano") == "teste"
-    valor = f"R$ {PRECO:.2f}".replace(".", ",")
+    valor = f"R$ {cob['valor']:.2f}".replace(".", ",")
     m = EmailMessage()
     m["Subject"] = f"Agenda Salão: {'seu teste vai até' if teste else 'mensalidade com vencimento em'} {venc}"
     m["From"] = formataddr(("Agenda Salão", sr.SMTP_FROM))
@@ -189,7 +198,7 @@ def decifrar(blob, senha):
 def exportar(db, ids):
     """{caminho do documento: conteúdo}. 'ocupados' fica fora: é refeito a partir dos agendamentos."""
     out = {}
-    for col in ("assinaturas", "admins", "cobrancas", "clientes"):
+    for col in ("assinaturas", "admins", "cobrancas", "clientes", "precos"):
         for d in db.collection(col).stream():
             out[f"{col}/{d.id}"] = d.to_dict()
     for sid in ids:

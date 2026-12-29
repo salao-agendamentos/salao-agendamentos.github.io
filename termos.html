@@ -6,7 +6,7 @@
 <h2>O que o serviço faz</h2>
 <p>O Agenda Salão oferece uma página de agendamento, uma agenda para a equipe, lembretes automáticos e um painel de resultados. O lembrete ajuda a reduzir faltas, mas não garante o comparecimento do cliente.</p>
 <h2>Teste grátis e mensalidade</h2>
-<ul><li>A conta nova tem <span data-c="diasTeste"></span> dias grátis, sem pedir cartão.</li><li>Depois, a mensalidade é de <span data-c="preco"></span>, paga por Pix a cada 30 dias.</li><li>Sem pagamento até 3 dias depois do vencimento, o agendamento online e os lembretes ficam pausados. Seus dados continuam guardados e voltam a funcionar com o pagamento.</li><li>Mudança de preço será avisada com pelo menos 30 dias de antecedência.</li></ul>
+<ul><li>A conta nova tem <span data-c="diasTeste"></span> dias grátis, sem pedir cartão.</li><li>Depois, há uma mensalidade, paga por Pix a cada 30 dias. O valor é informado a você antes do primeiro pagamento, e nada é cobrado sem isso.</li><li>Sem pagamento até 3 dias depois do vencimento, o agendamento online e os lembretes ficam pausados. Seus dados continuam guardados e voltam a funcionar com o pagamento.</li><li>Mudança de preço será avisada com pelo menos 30 dias de antecedência.</li></ul>
 <h2>Cancelamento</h2>
 <p>Não há fidelidade nem multa. Para cancelar, basta não pagar a próxima mensalidade ou escrever para <span data-c="email"></span>. Você pode desistir em até 7 dias depois do primeiro pagamento e receber o valor de volta. Se quiser, apagamos seus dados quando você pedir.</p>
 <h2>Sua responsabilidade</h2>
@@ -19,7 +19,6 @@
 <p>Se estes termos mudarem, avisaremos pelo sistema ou por e-mail. Dúvidas: <span data-c="email"></span>. Vale a lei brasileira.</p>
 </main><script src="config.js"></script><script>
 document.querySelectorAll("[data-c]").forEach(function(e){var c=window.AGENDA||{},k=e.dataset.c,v=c[k];
- if(k==="preco")v=Number(c.preco).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
  if(k==="documento"){e.textContent=v?" ("+v+")":"";return}
  if(v)e.textContent=v;else{e.textContent="[a preencher]";e.className="falta"}});
 </script></body></html>

@@ -927,6 +927,8 @@ async function loadSalonData(){
   let loaded=false;
   if(isOwnerMode){
     fb.onSnapshot(fb.doc(fb.db,'cobrancas',currentSalonId),s=>{ DB.cob=s.exists()?s.data():null; renderAssinatura(); },()=>{});
+    DB.preco={};
+    [['meu',currentSalonId],['padrao','padrao']].forEach(([k,i])=>fb.getDoc(fb.doc(fb.db,'precos',i)).then(d=>{ if(d.exists()){ DB.preco[k]=d.data().valor; renderAssinatura(); } }).catch(()=>{}));
     // DONO: lê os agendamentos completos (com nome/telefone/e-mail dos clientes)
     let firstBatch=true;
     fb.onSnapshot(fb.collection(fb.db,'saloes',currentSalonId,'agendamentos'),qs=>{
@@ -1840,7 +1842,7 @@ function drawBars(sel, data, opts){
 /* ===================== MINHA ASSINATURA ===================== */
 function renderAssinatura(){
   const el=$('#cfg-assin'); if(!el) return;
-  const a=DB.assin, c=DB.cob, preco=(window.AGENDA||{}).preco||0;
+  const a=DB.assin, c=DB.cob, preco=Number(DB.preco?.meu??DB.preco?.padrao)||0;   // valor definido no painel do administrador
   const dt=ms=>new Date(ms).toLocaleDateString('pt-BR');
   let h='';
   if(!a||a.plano==='definir') h='<p>Sua conta está ativa.</p>';
@@ -1851,7 +1853,7 @@ function renderAssinatura(){
       h+=`<p style="margin:12px 0 8px">Pix de <strong>${brl(c.valor)}</strong>, válido até ${dt(c.expiraMs)}. A liberação é automática e leva até 15 minutos.</p>
         ${/^[A-Za-z0-9+/=]+$/.test(c.qrBase64||'')?`<img alt="QR Code do Pix" src="data:image/png;base64,${c.qrBase64}" style="width:190px;height:190px;background:#fff;padding:8px;border-radius:10px;display:block;margin-bottom:10px" />`:''}
         <div class="link-box"><input readonly id="px-cod" value="${esc(c.qr||'')}" /><button class="btn btn-green btn-sm" id="px-copia">Copiar Pix</button></div>`;
-    } else h+=`<p style="margin:12px 0;color:var(--muted)">Mensalidade de ${brl(preco)}. O código Pix aparece aqui em até 15 minutos.</p><button class="btn btn-green btn-sm" id="px-gera">Pagar com Pix</button>`;
+    } else h+=`<p style="margin:12px 0;color:var(--muted)">${preco?`Mensalidade de ${brl(preco)}. `:''}O código Pix aparece aqui em até 15 minutos.</p><button class="btn btn-green btn-sm" id="px-gera">Pagar com Pix</button>`;
   }
   el.innerHTML=h;
   if($('#px-copia')) $('#px-copia').onclick=()=>navigator.clipboard?.writeText(c.qr).then(()=>toast('Código Pix copiado ✓')).catch(()=>{ $('#px-cod').select(); toast('Selecione e copie o código',true); });

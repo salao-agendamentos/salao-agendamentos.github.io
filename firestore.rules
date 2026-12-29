@@ -45,6 +45,15 @@ service cloud.firestore {
         allow write: if ehAdmin();
       }
     }
+    // Mensalidade: 'padrao' vale para todos; um documento com o código do salão vale só para ele
+    match /precos/{id} {
+      allow get: if ehAdmin() || dono(id)
+        || (id == 'padrao' && request.auth != null && exists(/databases/$(database)/documents/saloes/$(request.auth.uid)/config/main));
+      allow list, delete: if ehAdmin();
+      allow create, update: if ehAdmin()
+        && request.resource.data.keys().hasOnly(['valor','em'])
+        && request.resource.data.valor is number && request.resource.data.valor >= 1 && request.resource.data.valor <= 5000;
+    }
     match /cobrancas/{salonId}    { allow get: if dono(salonId) || ehAdmin(); allow list: if ehAdmin(); allow write: if false; }
     match /pedidosPix/{salonId}   { allow create, update: if dono(salonId) && request.resource.data.keys().hasOnly(['em']) && request.resource.data.em is number; }
     match /admin_saloes/{salonId} { allow read: if ehAdmin(); allow write: if false; }

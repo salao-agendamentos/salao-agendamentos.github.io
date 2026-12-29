@@ -58,8 +58,8 @@ footer{padding:34px 0 60px;font-size:16px}footer a{margin-right:20px}
 <img class="agenda" src="tela-agenda.png" alt="Agenda do dia com horários marcados, livres e valores previstos" width="1100" height="720" loading="lazy">
 <ul class="duas"><li>Agenda por profissional, com horário próprio, folgas e feriados</li><li>Encaixe para quem liga ou chega sem marcar</li><li>Aviso na tela quando entra um horário novo</li><li>Faturamento, ticket médio e horários de pico</li><li>Nome, cores e endereço do seu estabelecimento</li><li>Um salão não vê os clientes do outro</li></ul></section>
 
-<section class="w"><div class="preco"><div><strong data-c="preco"></strong>por mês, no Pix</div>
-<div><p style="font-size:20px;margin-bottom:20px">Um preço só, com toda a equipe incluída. São <span data-c="diasTeste"></span> dias grátis, sem cartão. Não tem fidelidade: se não quiser continuar, é só não pagar o próximo mês.</p><a class="cta" href="index.html?criar=1">Criar minha conta</a></div></div></section>
+<section class="w"><div class="preco"><div><strong><span data-c="diasTeste">14</span> dias</strong>para testar grátis, sem cartão</div>
+<div><p style="font-size:20px;margin-bottom:20px">Depois do teste, uma mensalidade no Pix, com toda a equipe incluída. <a class="zap" href="https://wa.me/554799165739?text=Oi!%20Quero%20conhecer%20o%20Agenda%20Sal%C3%A3o." style="color:inherit;font-weight:600">Peça o valor pelo WhatsApp</a>. Não tem fidelidade: se não quiser continuar, é só não pagar o próximo mês.</p><a class="cta" href="index.html?criar=1">Criar minha conta</a></div></div></section>
 
 <section class="w bl"><h2 style="margin-bottom:24px">Perguntas comuns</h2>
 <details><summary>Meu cliente precisa baixar alguma coisa?</summary><p>Não. Ele abre o link, cria uma conta grátis com o Google ou com o e-mail e marca. Se quiser, pode colocar na tela do celular como aplicativo.</p></details>
@@ -73,7 +73,7 @@ footer{padding:34px 0 60px;font-size:16px}footer a{margin-right:20px}
 <script src="config.js"></script><script>
 var C=window.AGENDA||{};
 if(C.enderecoNovo&&/\.github\.io$/.test(location.hostname))location.replace(C.enderecoNovo+'conheca.html');
-document.querySelectorAll('[data-c]').forEach(function(e){e.textContent=e.dataset.c==='preco'?Number(C.preco).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):C[e.dataset.c]});
+document.querySelectorAll('[data-c]').forEach(function(e){e.textContent=C[e.dataset.c]});
 if(C.whatsapp)document.querySelectorAll('.zap').forEach(function(a){a.hidden=false;a.href='https://wa.me/'+C.whatsapp+'?text='+encodeURIComponent('Oi! Quero conhecer o Agenda Salão.')});
 var on=false,t=document.getElementById('t');t.onclick=function(){on=!on;document.getElementById('dia').classList.toggle('certo',on);t.setAttribute('aria-pressed',on);
 document.getElementById('q').innerHTML=on?'Caio <small>corte e barba</small>':'Ninguém apareceu <small>corte e barba</small>';document.getElementById('v').textContent=on?'R$ 70':'R$ 0';

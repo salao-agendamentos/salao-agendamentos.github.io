@@ -31,7 +31,6 @@
 <p>Se algo importante mudar, avisaremos os estabelecimentos pelo sistema ou por e-mail e atualizaremos a data no topo.</p>
 </main><script src="config.js"></script><script>
 document.querySelectorAll("[data-c]").forEach(function(e){var c=window.AGENDA||{},k=e.dataset.c,v=c[k];
- if(k==="preco")v=Number(c.preco).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
  if(k==="documento"){e.textContent=v?" ("+v+")":"";return}
  if(v)e.textContent=v;else{e.textContent="[a preencher]";e.className="falta"}});
 </script></body></html>

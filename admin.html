@@ -12,13 +12,16 @@ main{max-width:1100px;margin:0 auto;padding:24px 18px 80px} h1{font-size:28px;le
 .linha small{display:block;font-size:14px;color:#3f5c55;overflow-wrap:anywhere}.ac{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .st{font-weight:600}.st.mal{color:#a3263f}.st.at{color:#8a5a00}
 @media(max-width:760px){.linha{grid-template-columns:1fr}.ac{justify-content:flex-start}}
+.val{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:16px;font-size:16px}.val b{font-size:20px}
+dialog{margin:auto;border:0;border-radius:6px;padding:24px;width:min(400px,calc(100vw - 32px));color:var(--tinta);background:#fff}dialog::backdrop{background:rgba(20,48,43,.55)}dialog h2{font-size:21px;margin-bottom:8px}dialog p{font-size:15px;margin-bottom:14px}dialog label{font-weight:600;font-size:15px;display:block;margin-bottom:6px}dialog input{width:100%;padding:11px;border:1px solid var(--linha);border-radius:6px;font-size:18px;margin-bottom:6px}dialog .er{color:#a3263f;min-height:22px;margin-bottom:8px}dialog .ac{justify-content:flex-start}
 #login{max-width:360px;margin:12vh auto;display:grid;gap:12px}#aviso{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:11px 18px;border-radius:6px;display:none;max-width:90vw}
 </style></head><body><main>
 <form id="login" hidden><h1>Administração</h1><p>Entre com a sua conta de administrador.</p><input id="em" type="email" autocomplete="username" placeholder="E-mail" aria-label="E-mail" required><input id="pw" type="password" autocomplete="current-password" placeholder="Senha" aria-label="Senha" required><button class="b p">Entrar</button></form>
 <section id="app" hidden><div class="topo"><h1 style="display:flex;align-items:center;gap:12px"><img src="logo.svg" alt="" width="40" height="40">Salões</h1><div><a class="b" href="index.html?entrar=1" style="text-decoration:none">Minha agenda</a> <button class="b" id="sair">Sair</button></div></div>
 <div class="saude" id="saude"></div><div class="nums" id="nums"></div>
+<div class="val" id="val"></div>
 <div class="filtro"><input id="busca" placeholder="Buscar por nome ou e-mail" aria-label="Buscar"><select id="filtro" aria-label="Situação"><option value="">Todas as situações</option><option value="definir">Definir prazo</option><option value="vence">Vence em 5 dias</option><option value="teste">Em teste</option><option value="mensal">Pagantes</option><option value="parado">Bloqueados ou vencidos</option></select></div>
-<div id="lista"></div></section><p id="carga">Carregando…</p></main><div id="aviso" role="status"></div>
+<div id="lista"></div></section><p id="carga">Carregando…</p></main><dialog id="dlg" aria-labelledby="dt"><form method="dialog"><h2 id="dt"></h2><p id="dp"></p><label for="dv">Valor por mês, em reais</label><input id="dv" inputmode="decimal" autocomplete="off"><p class="er" id="de" role="alert"></p><div class="ac"><button class="b p" id="ds" type="submit">Salvar</button><button class="b" id="dd" type="button">Usar o valor padrão</button><button class="b" id="dc" type="button">Cancelar</button></div></form></dialog><div id="aviso" role="status"></div>
 <script src="config.js"></script>
 <script type="module">
 const V='https://www.gstatic.com/firebasejs/10.12.2/', C=window.AGENDA||{}, DIA=864e5;
@@ -27,10 +30,11 @@ const app=A.initializeApp({apiKey:"AIzaSyA_GQ_K0M0seFJ1CHZjX8cPEc60e4tlD2o",auth
 if(C.recaptchaKey){ const k=await import(V+'firebase-app-check.js'); k.initializeAppCheck(app,{provider:new k.ReCaptchaEnterpriseProvider(C.recaptchaKey),isTokenAutoRefreshEnabled:true}); }
 const db=F.getFirestore(app), auth=U.getAuth(app), $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), dt=ms=>ms?new Date(ms).toLocaleDateString('pt-BR'):'—';
+const precoDe=id=>precos?.[id]??precos?.padrao??0;
 const real=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const aviso=t=>{ const a=$('#aviso'); a.textContent=t; a.style.display='block'; clearTimeout(a.t); a.t=setTimeout(()=>a.style.display='none',3500); };
 const tela=q=>['login','app','carga'].forEach(i=>$('#'+i).hidden=i!==q);
-let assin={}, info={}, robo=null, para=[], inst=null;
+let assin={}, info={}, robo=null, para=[], inst=null, precos=null;   // precos: null = ainda não leu ou sem permissão
 // Instalações: contagem direta no banco (1 leitura por salão, não baixa a lista)
 async function contaInst(){
   const col=F.collection(db,'instalacoes'), n=async(...w)=>(await F.getCountFromServer(F.query(col,...w))).data().count;
@@ -50,6 +54,7 @@ U.onAuthStateChanged(auth,async u=>{
   tela('app'); const falha=()=>aviso('Falha ao carregar. Recarregue a página.');
   para=[F.onSnapshot(F.collection(db,'assinaturas'),q=>{ const novo=Object.keys(assin).length!==q.docs.length; assin=Object.fromEntries(q.docs.map(d=>[d.id,d.data()])); desenha(); if(novo) contaInst(); },falha),
         F.onSnapshot(F.collection(db,'admin_saloes'),q=>{ info=Object.fromEntries(q.docs.map(d=>[d.id,d.data()])); desenha(); },falha),
+        F.onSnapshot(F.collection(db,'precos'),q=>{ precos=Object.fromEntries(q.docs.map(d=>[d.id,Number(d.data().valor)||0])); desenha(); },e=>{ console.warn('precos',e.code||e); desenha(); }),
         F.onSnapshot(F.doc(db,'sistema','robo'),d=>{ robo=d.exists()?d.data():null; saude(); },falha)];
   setInterval(saude,60000); setInterval(contaInst,600000);
 });
@@ -71,23 +76,40 @@ function desenha(){
   const b=$('#busca').value.toLowerCase(), f=$('#filtro').value;
   const l=Object.entries(assin).map(([id,a])=>({id,a,i:info[id]||{},s:situacao(a)}));
   const pag=l.filter(x=>x.s[0]==='mensal').length, vence=x=>x.a.validadeMs&&x.s[0]!=='parado'&&x.a.validadeMs-Date.now()<5*DIA;
-  $('#nums').innerHTML=[[l.length,'salões'],[pag,'pagantes'],[l.filter(x=>x.s[0]==='teste').length,'em teste'],[l.filter(vence).length,'vencem em 5 dias'],[real(pag*(C.preco||0)),'receita mensal'],[inst?inst.total:'—','instalaram o app'+(inst?.total?' ('+inst.android+' Android, '+inst.ios+' iPhone)':'')]].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('');
+  $('#val').innerHTML=precos?`<span>Mensalidade padrão: <b>${precos.padrao?real(precos.padrao):'não definida'}</b></span><button class="b${precos.padrao?'':' p'}" id="vp">${precos.padrao?'Mudar valor':'Definir valor'}</button>`:'<span>Mensalidade: publique as regras novas no Firebase para poder definir o valor.</span>';
+  if(precos) $('#vp').onclick=()=>mudaValor('padrao');
+  const receita=l.filter(x=>x.s[0]==='mensal').reduce((t,x)=>t+precoDe(x.id),0);
+  $('#nums').innerHTML=[[l.length,'salões'],[pag,'pagantes'],[l.filter(x=>x.s[0]==='teste').length,'em teste'],[l.filter(vence).length,'vencem em 5 dias'],[real(receita),'receita mensal'],[inst?inst.total:'—','instalaram o app'+(inst?.total?' ('+inst.android+' Android, '+inst.ios+' iPhone)':'')]].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('');
   const v=l.filter(x=>(!f||(f==='vence'?vence(x):x.s[0]===f))&&(!b||((x.i.nome||'')+(x.i.email||'')).toLowerCase().includes(b))).sort((x,y)=>(x.a.validadeMs||0)-(y.a.validadeMs||0));
   $('#lista').innerHTML=v.map(x=>`<div class="linha"><div><b>${esc(x.i.nome||'Salão novo')}</b><small>${esc(x.i.email||'Os dados aparecem na próxima rodada diária do robô')}</small><small><a href="index.html?s=${esc(x.id)}" target="_blank">Abrir página</a></small></div>
-    <div><span class="st ${x.s[2]}">${esc(x.s[1])}</span><small>${x.i.agendamentos30d??'—'} agendamentos recentes e futuros</small><small>${inst?.por[x.id]??'—'} instalaram o app</small><small>Cliente desde ${dt(x.i.criadoMs||x.a.criadoMs)}</small></div>
-    <div class="ac"><button class="b p" data-a="pagou" data-id="${esc(x.id)}">Recebi o pagamento</button><button class="b" data-a="teste" data-id="${esc(x.id)}">+14 dias grátis</button>${x.a.plano==='cortesia'?'':`<button class="b" data-a="cortesia" data-id="${esc(x.id)}">Cortesia</button>`}<button class="b r" data-a="${x.a.ativo===false?'libera':'bloqueia'}" data-id="${esc(x.id)}">${x.a.ativo===false?'Desbloquear':'Bloquear'}</button></div></div>`).join('')||'<p style="padding:24px 0">Nenhum salão nessa situação.</p>';
+    <div><span class="st ${x.s[2]}">${esc(x.s[1])}</span><small>${x.i.agendamentos30d??'—'} agendamentos recentes e futuros</small><small>${inst?.por[x.id]??'—'} instalaram o app</small><small>Cliente desde ${dt(x.i.criadoMs||x.a.criadoMs)}</small>${precos&&x.a.plano!=='cortesia'?`<small>Mensalidade: ${precoDe(x.id)?real(precoDe(x.id)):'não definida'}${precos[x.id]?' (só deste salão)':''}</small>`:''}</div>
+    <div class="ac"><button class="b p" data-a="pagou" data-id="${esc(x.id)}">Recebi o pagamento</button><button class="b" data-a="teste" data-id="${esc(x.id)}">+14 dias grátis</button>${x.a.plano==='cortesia'?'':`<button class="b" data-a="cortesia" data-id="${esc(x.id)}">Cortesia</button>`}${precos&&x.a.plano!=='cortesia'?`<button class="b" data-v="${esc(x.id)}">Mudar valor</button>`:''}<button class="b r" data-a="${x.a.ativo===false?'libera':'bloqueia'}" data-id="${esc(x.id)}">${x.a.ativo===false?'Desbloquear':'Bloquear'}</button></div></div>`).join('')||'<p style="padding:24px 0">Nenhum salão nessa situação.</p>';
   $('#lista').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>acao(b));
+  $('#lista').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>mudaValor(b.dataset.v));
+}
+// aceita 59,90 · 59.90 · 1.250,00
+function lerValor(t){ t=t.replace(/[R$\s]/g,''); if(t.includes(',')) t=t.replace(/\./g,'').replace(',','.'); return /^\d+(\.\d{1,2})?$/.test(t)?Number(t):NaN; }
+function mudaValor(id){
+  const geral=id==='padrao', nome=info[id]?.nome||'este salão', d=$('#dlg'), atual=precos[id]??precos.padrao;
+  $('#dt').textContent=geral?'Mensalidade padrão':'Mensalidade de '+nome;
+  $('#dp').textContent=(geral?'Vale para todos os salões que não têm um valor só deles.':'Vale só para este salão.')+' Conta a partir da próxima cobrança: um Pix já gerado continua com o valor antigo. Pelos termos, avise os pagantes 30 dias antes de mudar.';
+  $('#dv').value=atual?atual.toFixed(2).replace('.',','):''; $('#de').textContent=''; $('#dd').hidden=geral||!precos[id];
+  const grava=async f=>{ $('#ds').disabled=true; try{ await f(); d.close(); aviso('Valor salvo'); }catch(e){ $('#de').textContent='Não foi possível salvar. Confira se as regras novas foram publicadas.'; } $('#ds').disabled=false; };
+  d.querySelector('form').onsubmit=e=>{ e.preventDefault(); const v=lerValor($('#dv').value); if(!(v>=1&&v<=5000)){ $('#de').textContent='Digite um valor entre 1,00 e 5.000,00. Ex.: 59,90'; return; } grava(()=>F.setDoc(F.doc(db,'precos',id),{valor:v,em:Date.now()})); };
+  $('#dd').onclick=()=>grava(()=>F.deleteDoc(F.doc(db,'precos',id))); $('#dc').onclick=()=>d.close();
+  d.showModal(); $('#dv').select();
 }
 async function acao(b){
   const id=b.dataset.id, a=assin[id], nome=info[id]?.nome||'este salão', base=Math.max(Date.now(),a.validadeMs||0), ref=F.doc(db,'assinaturas',id);
-  const op={pagou:['Registrar pagamento de '+real(C.preco||0)+' e liberar '+nome+' por mais 30 dias?',{plano:'mensal',ativo:true,validadeMs:base+30*DIA}],
+  const valor=precoDe(id); if(b.dataset.a==='pagou'&&!valor){ aviso('Defina antes o valor da mensalidade'); if(precos) mudaValor('padrao'); return; }
+  const op={pagou:['Registrar pagamento de '+real(valor)+' e liberar '+nome+' por mais 30 dias?',{plano:'mensal',ativo:true,validadeMs:base+30*DIA}],
     teste:['Dar mais 14 dias grátis para '+nome+'?',{plano:'teste',ativo:true,validadeMs:base+14*DIA}],
     cortesia:['Deixar '+nome+' ativo sem prazo e sem cobrança?',{plano:'cortesia',ativo:true,validadeMs:0}],
     bloqueia:['Bloquear '+nome+'? Os clientes não conseguem agendar e os lembretes param.',{ativo:false}],
     libera:['Desbloquear '+nome+'?',{ativo:true}]}[b.dataset.a];
   if(!confirm(op[0])) return; b.disabled=true;
   try{ const l=F.writeBatch(db); l.set(ref,op[1],{merge:true});
-    if(b.dataset.a==='pagou') l.set(F.doc(db,'assinaturas',id,'pagamentos','manual-'+Date.now()),{valor:C.preco||0,em:Date.now(),origem:'manual'});
+    if(b.dataset.a==='pagou') l.set(F.doc(db,'assinaturas',id,'pagamentos','manual-'+Date.now()),{valor,em:Date.now(),origem:'manual'});
     await l.commit(); aviso('Salvo'); }catch(e){ b.disabled=false; aviso('Não foi possível salvar'); }
 }
 </script></body></html>
