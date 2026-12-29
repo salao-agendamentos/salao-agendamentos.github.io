@@ -54,6 +54,17 @@ service cloud.firestore {
     match /admin_saloes/{salonId} { allow read: if ehAdmin(); allow write: if false; }
     match /sistema/{id}           { allow read: if ehAdmin(); allow write: if false; }
 
+    // Contador de instalações do app: 1 registro anônimo por aparelho; só o admin lê
+    match /instalacoes/{id} {
+      allow read: if ehAdmin();
+      allow create: if id.size() >= 16 && id.size() <= 64
+        && request.resource.data.keys().hasOnly(['salonId','so','em'])
+        && request.resource.data.salonId is string
+        && request.resource.data.so in ['android','ios','outro']
+        && request.resource.data.em == request.time
+        && exists(/databases/$(database)/documents/saloes/$(request.resource.data.salonId)/config/main);
+    }
+
     match /saloes/{salonId} {
       match /config/{docId} {
         allow read: if true;

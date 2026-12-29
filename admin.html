@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Administração | Agenda Salão</title>
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Administração | Agenda Salão</title>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="paginas.css">
 <style>
 main{max-width:1100px;margin:0 auto;padding:24px 18px 80px} h1{font-size:28px;letter-spacing:-.02em} button,input,select{font:inherit}
@@ -15,7 +15,7 @@ main{max-width:1100px;margin:0 auto;padding:24px 18px 80px} h1{font-size:28px;le
 #login{max-width:360px;margin:12vh auto;display:grid;gap:12px}#aviso{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:11px 18px;border-radius:6px;display:none;max-width:90vw}
 </style></head><body><main>
 <form id="login" hidden><h1>Administração</h1><p>Entre com a sua conta de administrador.</p><input id="em" type="email" autocomplete="username" placeholder="E-mail" aria-label="E-mail" required><input id="pw" type="password" autocomplete="current-password" placeholder="Senha" aria-label="Senha" required><button class="b p">Entrar</button></form>
-<section id="app" hidden><div class="topo"><h1>Salões</h1><div><a class="b" href="index.html?entrar=1" style="text-decoration:none">Minha agenda</a> <button class="b" id="sair">Sair</button></div></div>
+<section id="app" hidden><div class="topo"><h1 style="display:flex;align-items:center;gap:12px"><img src="logo.svg" alt="" width="40" height="40">Salões</h1><div><a class="b" href="index.html?entrar=1" style="text-decoration:none">Minha agenda</a> <button class="b" id="sair">Sair</button></div></div>
 <div class="saude" id="saude"></div><div class="nums" id="nums"></div>
 <div class="filtro"><input id="busca" placeholder="Buscar por nome ou e-mail" aria-label="Buscar"><select id="filtro" aria-label="Situação"><option value="">Todas as situações</option><option value="definir">Definir prazo</option><option value="vence">Vence em 5 dias</option><option value="teste">Em teste</option><option value="mensal">Pagantes</option><option value="parado">Bloqueados ou vencidos</option></select></div>
 <div id="lista"></div></section><p id="carga">Carregando…</p></main><div id="aviso" role="status"></div>
@@ -30,7 +30,16 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), dt=m
 const real=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const aviso=t=>{ const a=$('#aviso'); a.textContent=t; a.style.display='block'; clearTimeout(a.t); a.t=setTimeout(()=>a.style.display='none',3500); };
 const tela=q=>['login','app','carga'].forEach(i=>$('#'+i).hidden=i!==q);
-let assin={}, info={}, robo=null, para=[];
+let assin={}, info={}, robo=null, para=[], inst=null;
+// Instalações: contagem direta no banco (1 leitura por salão, não baixa a lista)
+async function contaInst(){
+  const col=F.collection(db,'instalacoes'), n=async(...w)=>(await F.getCountFromServer(F.query(col,...w))).data().count;
+  try{
+    const ids=Object.keys(assin), [total,ios,android,...ps]=await Promise.all([n(),n(F.where('so','==','ios')),n(F.where('so','==','android')),...ids.map(i=>n(F.where('salonId','==',i)))]);
+    inst={total,ios,android,por:Object.fromEntries(ids.map((i,k)=>[i,ps[k]]))};
+  }catch(e){ inst=null; console.warn('instalacoes',e.code||e); }
+  desenha();
+}
 $('#login').onsubmit=async e=>{ e.preventDefault(); try{ await U.signInWithEmailAndPassword(auth,$('#em').value.trim(),$('#pw').value); }catch(x){ aviso('E-mail ou senha incorretos'); } };
 $('#sair').onclick=()=>U.signOut(auth); $('#busca').oninput=$('#filtro').onchange=()=>desenha();
 U.onAuthStateChanged(auth,async u=>{
@@ -39,10 +48,10 @@ U.onAuthStateChanged(auth,async u=>{
   let ok=false; try{ ok=(await F.getDoc(F.doc(db,'admins',u.uid))).exists(); }catch(e){}
   if(!ok){ tela('carga'); $('#carga').innerHTML='Esta conta não é de administrador.<br>Para liberar: Firebase → Firestore → crie a coleção <b>admins</b> com um documento de código <b>'+esc(u.uid)+'</b>.<br><br><button class="b" id="s2">Sair</button>'; $('#s2').onclick=()=>U.signOut(auth).then(()=>location.reload()); return; }
   tela('app'); const falha=()=>aviso('Falha ao carregar. Recarregue a página.');
-  para=[F.onSnapshot(F.collection(db,'assinaturas'),q=>{ assin=Object.fromEntries(q.docs.map(d=>[d.id,d.data()])); desenha(); },falha),
+  para=[F.onSnapshot(F.collection(db,'assinaturas'),q=>{ const novo=Object.keys(assin).length!==q.docs.length; assin=Object.fromEntries(q.docs.map(d=>[d.id,d.data()])); desenha(); if(novo) contaInst(); },falha),
         F.onSnapshot(F.collection(db,'admin_saloes'),q=>{ info=Object.fromEntries(q.docs.map(d=>[d.id,d.data()])); desenha(); },falha),
         F.onSnapshot(F.doc(db,'sistema','robo'),d=>{ robo=d.exists()?d.data():null; saude(); },falha)];
-  setInterval(saude,60000);
+  setInterval(saude,60000); setInterval(contaInst,600000);
 });
 function saude(){
   const el=$('#saude'), min=robo?Math.round((Date.now()-robo.ultimaMs)/60000):null, ruim=min===null||min>60;
@@ -62,10 +71,10 @@ function desenha(){
   const b=$('#busca').value.toLowerCase(), f=$('#filtro').value;
   const l=Object.entries(assin).map(([id,a])=>({id,a,i:info[id]||{},s:situacao(a)}));
   const pag=l.filter(x=>x.s[0]==='mensal').length, vence=x=>x.a.validadeMs&&x.s[0]!=='parado'&&x.a.validadeMs-Date.now()<5*DIA;
-  $('#nums').innerHTML=[[l.length,'salões'],[pag,'pagantes'],[l.filter(x=>x.s[0]==='teste').length,'em teste'],[l.filter(vence).length,'vencem em 5 dias'],[real(pag*(C.preco||0)),'receita mensal']].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('');
+  $('#nums').innerHTML=[[l.length,'salões'],[pag,'pagantes'],[l.filter(x=>x.s[0]==='teste').length,'em teste'],[l.filter(vence).length,'vencem em 5 dias'],[real(pag*(C.preco||0)),'receita mensal'],[inst?inst.total:'—','instalaram o app'+(inst?.total?' ('+inst.android+' Android, '+inst.ios+' iPhone)':'')]].map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('');
   const v=l.filter(x=>(!f||(f==='vence'?vence(x):x.s[0]===f))&&(!b||((x.i.nome||'')+(x.i.email||'')).toLowerCase().includes(b))).sort((x,y)=>(x.a.validadeMs||0)-(y.a.validadeMs||0));
   $('#lista').innerHTML=v.map(x=>`<div class="linha"><div><b>${esc(x.i.nome||'Salão novo')}</b><small>${esc(x.i.email||'Os dados aparecem na próxima rodada diária do robô')}</small><small><a href="index.html?s=${esc(x.id)}" target="_blank">Abrir página</a></small></div>
-    <div><span class="st ${x.s[2]}">${esc(x.s[1])}</span><small>${x.i.agendamentos30d??'—'} agendamentos recentes e futuros</small><small>Cliente desde ${dt(x.i.criadoMs||x.a.criadoMs)}</small></div>
+    <div><span class="st ${x.s[2]}">${esc(x.s[1])}</span><small>${x.i.agendamentos30d??'—'} agendamentos recentes e futuros</small><small>${inst?.por[x.id]??'—'} instalaram o app</small><small>Cliente desde ${dt(x.i.criadoMs||x.a.criadoMs)}</small></div>
     <div class="ac"><button class="b p" data-a="pagou" data-id="${esc(x.id)}">Recebi o pagamento</button><button class="b" data-a="teste" data-id="${esc(x.id)}">+14 dias grátis</button>${x.a.plano==='cortesia'?'':`<button class="b" data-a="cortesia" data-id="${esc(x.id)}">Cortesia</button>`}<button class="b r" data-a="${x.a.ativo===false?'libera':'bloqueia'}" data-id="${esc(x.id)}">${x.a.ativo===false?'Desbloquear':'Bloquear'}</button></div></div>`).join('')||'<p style="padding:24px 0">Nenhum salão nessa situação.</p>';
   $('#lista').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>acao(b));
 }
