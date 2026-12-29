@@ -280,6 +280,9 @@ def process_salon(db, salon_id, now_ms):
             if DRY_RUN:
                 print(f"[DRY-RUN] enviaria 1 lembrete — faltam {restante_min:.0f} min — salão {salon_id[:6]}")
             else:
+                # Outra rodada pode ter acabado de enviar: confere de novo antes de mandar
+                if (doc.reference.get().to_dict() or {}).get(campo) is True:
+                    continue
                 entregue = False
                 if token:
                     try:
