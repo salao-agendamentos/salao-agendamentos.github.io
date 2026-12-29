@@ -96,6 +96,7 @@
   .auth-senha{position:relative}
   .auth-form .auth-senha input{padding-right:92px}
   .auth-olho{position:absolute;top:1px;right:1px;height:46px;padding:0 13px;background:none;border:none;cursor:pointer;font:600 14px 'Public Sans',sans-serif;color:#1d5a4c;text-decoration:underline}
+  .auth-erro{color:#a3263f;font-weight:600;font-size:15px;margin-bottom:12px}.auth-erro:empty{display:none}
   .auth-aceite{display:flex;gap:10px;align-items:flex-start;font-size:15px;margin:2px 0 18px;cursor:pointer}
   .auth-aceite input{width:20px;height:20px;padding:0;margin-top:1px;flex:none;appearance:auto;-webkit-appearance:auto;accent-color:#1d5a4c}
   .auth-aceite a{color:#1d5a4c}
@@ -308,7 +309,7 @@
   .x:hover{color:var(--cream)}
 
   /* ---------- Toast ---------- */
-  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);z-index:99;
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);z-index:600;width:max-content;max-width:calc(100vw - 32px);text-align:center;
     background:var(--green);color:#0f2418;padding:13px 22px;border-radius:12px;font-weight:700;
     box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.3s}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -741,6 +742,7 @@ function save(){ Store.set(KEY,DB); }
 
 function toast(msg,err){
   const t=$('#toast'); t.textContent=msg; t.className=err?'err show':'show';
+  document.querySelectorAll('.auth-erro').forEach(e=>{ e.textContent=err?msg:''; });   // o teclado do celular pode cobrir o aviso de baixo
   clearTimeout(t._t); t._t=setTimeout(()=>t.className=err?'err':'',2600);
 }
 
@@ -2109,6 +2111,7 @@ function refreshAll(){
         <input id="al-email" type="email" autocomplete="username" />
         <label class="fld" for="al-pw">Senha</label>
         <div class="auth-senha"><input id="al-pw" type="password" autocomplete="current-password" /><button type="button" class="auth-olho" id="al-pw-eye" aria-label="Mostrar senha">Mostrar</button></div>
+        <p class="auth-erro" role="alert"></p>
         <button class="btn" id="al-go">Entrar</button>
       </div>
       <div class="auth-pe">
@@ -2129,6 +2132,7 @@ function refreshAll(){
         <label class="fld" for="ar-pw2">Repita a senha</label>
         <div class="auth-senha"><input id="ar-pw2" type="password" autocomplete="new-password" /><button type="button" class="auth-olho" id="ar-pw2-eye" aria-label="Mostrar senha">Mostrar</button></div>
         <label class="auth-aceite"><input type="checkbox" id="ar-aceite" /> <span>Li e aceito os <a href="termos.html" target="_blank">termos de uso</a> e a <a href="privacidade.html" target="_blank">política de privacidade</a></span></label>
+        <p class="auth-erro" role="alert"></p>
         <button class="btn" id="ar-go">Criar minha conta</button>
       </div>
       <div class="auth-pe"><button class="auth-link" id="ar-to-login">Já tenho conta</button></div>
