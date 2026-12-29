@@ -8,11 +8,11 @@
 <meta name="theme-color" content="#c0788a" />
 <meta property="og:title" content="Agendamento online" />
 <meta property="og:description" content="Escolha o serviço, o dia e o horário. Sem baixar aplicativo." />
-<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="favicon.ico?v=2" sizes="48x48"><link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
 <meta property="og:image" content="https://salao-agendamentos.github.io/icon-512.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet" />
 <style>
   :root{
     --bg:#fbf5f1;
@@ -83,12 +83,28 @@
   .tab.active{color:var(--brass-bright);border-bottom-color:var(--brass)}
   .admin-only{display:none}
   body.is-owner .admin-only{display:inline-flex}
-  .auth-overlay{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
-  .auth-card{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:32px;box-shadow:var(--shadow)}
-  .auth-brand{text-align:center;margin-bottom:24px}
-  .auth-brand .mark{width:52px;height:52px;border-radius:50%;border:2px solid var(--brass);display:inline-grid;place-items:center;color:var(--brass);font-size:24px;margin-bottom:10px}
-  .auth-brand h1{font-family:'Marcellus';font-size:30px;letter-spacing:2px;margin-bottom:2px}
-  .auth-brand .tag{font-family:'Cormorant Garamond';font-style:italic;color:var(--muted);font-size:13px}
+  /* Entrar e criar conta: mesma identidade da página de vendas (não usa as cores do salão) */
+  .auth-overlay{--brass:#1d5a4c;--cream:#14302b;position:fixed;inset:0;z-index:200;background:#eef4f1;color:#14302b;display:flex;overflow:auto;padding:28px 20px;font-family:'Public Sans',system-ui,sans-serif;line-height:1.5}
+  .auth-card{width:100%;max-width:420px;margin:auto}
+  .auth-marca{display:inline-flex;align-items:center;gap:11px;font-weight:700;font-size:20px;letter-spacing:-.02em;color:#14302b;text-decoration:none;margin-bottom:26px}
+  .auth-card h1{font-family:inherit;font-size:34px;line-height:1.12;letter-spacing:-.022em;font-weight:700;margin-bottom:8px}
+  .auth-sub{font-size:16px;margin-bottom:22px}
+  .auth-form{background:#fff;border-left:10px solid #1d5a4c;padding:24px 22px}
+  .auth-form label.fld{font-size:15px;font-weight:600;letter-spacing:0;text-transform:none;color:#14302b;margin:0 0 6px}
+  .auth-form input:not([type=checkbox]){font-size:16px;color:#14302b;background:#fff;border:1px solid #7f9c92;border-radius:4px;padding:12px 13px;margin-bottom:16px}
+  .auth-form input::placeholder{color:#5f7a72}
+  .auth-senha{position:relative}
+  .auth-form .auth-senha input{padding-right:92px}
+  .auth-olho{position:absolute;top:1px;right:1px;height:46px;padding:0 13px;background:none;border:none;cursor:pointer;font:600 14px 'Public Sans',sans-serif;color:#1d5a4c;text-decoration:underline}
+  .auth-aceite{display:flex;gap:10px;align-items:flex-start;font-size:15px;margin:2px 0 18px;cursor:pointer}
+  .auth-aceite input{width:20px;height:20px;padding:0;margin-top:1px;flex:none;appearance:auto;-webkit-appearance:auto;accent-color:#1d5a4c}
+  .auth-aceite a{color:#1d5a4c}
+  .auth-form .btn{width:100%;justify-content:center;font-family:inherit;font-weight:600;font-size:18px;letter-spacing:0;border-radius:4px;padding:14px 22px;background:#c4245c;color:#fff}
+  .auth-form .btn:hover{background:#a51a4b;transform:none}
+  .auth-pe{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;margin-top:18px}
+  .auth-overlay .auth-link{font:600 15px 'Public Sans',sans-serif;padding:6px 0}
+  .auth-overlay .auth-link:hover{color:#c4245c}
+  .auth-overlay :is(a,button,input):focus-visible{outline:3px solid #c4245c;outline-offset:2px}
   .auth-link{color:var(--brass);background:none;border:none;cursor:pointer;font-size:13px;text-decoration:underline;padding:0}
   .auth-link:hover{color:var(--brass-bright)}
   .owner-btn{appearance:none;cursor:pointer;background:var(--surface);border:1px solid var(--line-2);color:var(--muted);
@@ -243,8 +259,6 @@
     .btn{padding:9px 13px}
     .btn-sm{padding:8px 11px;font-size:12.5px}
     .modal{border-radius:16px 16px 0 0;max-height:92vh;align-self:flex-end}
-    .auth-card{padding:24px 20px;border-radius:16px}
-    .auth-brand h1{font-size:26px}
     input,select,textarea,.btn{font-size:16px}  /* evita zoom automático do iOS */
     .overlay{align-items:flex-end;padding:0}
   }
@@ -333,7 +347,7 @@
     // visitante novo, sem link de salão: vai para a página de apresentação
     if(!s && !app && !q.has('entrar') && !q.has('criar') && !localStorage.getItem('tema_dono')){ location.replace('conheca.html'); return; }
     if(!s && app){ var u=localStorage.getItem('app_salao'); if(u){ location.replace('?s='+encodeURIComponent(u)); return; } }
-    var c=JSON.parse(localStorage.getItem('tema_'+(s||'dono'))||'null');
+    var c=JSON.parse(localStorage.getItem('tema_'+(s||'dono'))||(s?'null':'{"bg":"#eef4f1","brass":"#1d5a4c"}'));
     if(c){ var d=document.documentElement.style; d.setProperty('--bg-splash',c.bg); d.setProperty('--brass-splash',c.brass); }
   }catch(e){}
 })();
@@ -855,7 +869,12 @@ let remarcando=null;        // horário que o cliente está trocando
 const avisados=new Set();
 function getUrlParam(p){ return new URLSearchParams(window.location.search).get(p); }
 function mostraTela(){ document.body.classList.remove('carregando'); }
-function showAuthOverlay(){ mostraTela(); $('#auth-overlay').style.display='flex'; }
+function showAuthOverlay(){
+  document.title=($('#auth-reg-panel').style.display==='none'?'Entrar':'Criar conta')+' | Agenda Salão';
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content','#eef4f1');
+  try{ if(localStorage.getItem('tema_dono')) localStorage.setItem('tema_dono','{"bg":"#eef4f1","brass":"#1d5a4c"}'); }catch(e){}   // a abertura já vem na cor desta tela
+  mostraTela(); $('#auth-overlay').style.display='flex';
+}
 function hideAuthOverlay(){ mostraTela(); $('#auth-overlay').style.display='none'; }
 
 async function loadSalonData(){
@@ -944,7 +963,6 @@ function applyTheme(){
 function updateBrandName(){
   const n=DB.config.nomeSalao||'Agenda Salão';
   document.querySelectorAll('.brand-name').forEach(el=>el.textContent=n.toUpperCase());
-  const aTitle=$('#auth-title'); if(aTitle) aTitle.textContent=n.toUpperCase();
   document.title = DB.config.nomeSalao ? DB.config.nomeSalao : 'Agendamento online';
 }
 // Aplica o estado da assinatura (ativo/suspenso)
@@ -1029,26 +1047,15 @@ async function initCloud(){
   fb = { app, db, auth, ...fsMod, ...authMod };
   // Auth screen wire-up
   $('#al-go').onclick=doLogin;
-  $('#al-pw-eye').onclick=()=>{
-    const inp=$('#al-pw'), eye=$('#al-pw-eye');
-    const show = inp.type==='password';
-    inp.type = show ? 'text' : 'password';
-    eye.textContent = show ? '🙈' : '👁';
-    eye.title = show ? 'Ocultar senha' : 'Mostrar senha';
-    inp.focus();
-  };
   $('#al-pw').onkeydown=e=>{ if(e.key==='Enter') doLogin(); };
   $('#al-forgot').onclick=doForgotPw;
-  $('#al-to-reg').onclick=()=>{ $('#auth-login-panel').style.display='none'; $('#auth-reg-panel').style.display=''; };
+  $('#al-to-reg').onclick=()=>{ $('#auth-login-panel').style.display='none'; $('#auth-reg-panel').style.display=''; document.title='Criar conta | Agenda Salão'; };
   $('#ar-go').onclick=doRegister;
-  const wireEye=(inpId,eyeId)=>{ const eye=$(eyeId); if(!eye) return; eye.onclick=()=>{
-    const inp=$(inpId); const show=inp.type==='password';
-    inp.type=show?'text':'password'; eye.textContent=show?'🙈':'👁';
-    eye.title=show?'Ocultar senha':'Mostrar senha'; inp.focus();
-  }; };
-  wireEye('#ar-pw','#ar-pw-eye'); wireEye('#ar-pw2','#ar-pw2-eye');
+  document.querySelectorAll('.auth-olho').forEach(b=>b.onclick=()=>{ const inp=b.previousElementSibling, m=inp.type==='password';
+    inp.type=m?'text':'password'; b.textContent=m?'Ocultar':'Mostrar'; b.setAttribute('aria-label',m?'Ocultar senha':'Mostrar senha'); inp.focus(); });
+  $('#ar-dias').textContent=(window.AGENDA||{}).diasTeste||14;
   $('#ar-pw2').onkeydown=e=>{ if(e.key==='Enter') doRegister(); };
-  $('#ar-to-login').onclick=()=>{ $('#auth-reg-panel').style.display='none'; $('#auth-login-panel').style.display=''; };
+  $('#ar-to-login').onclick=()=>{ $('#auth-reg-panel').style.display='none'; $('#auth-login-panel').style.display=''; document.title='Entrar | Agenda Salão'; };
   if(getUrlParam('criar')) $('#al-to-reg').click();
   // Routing: ?s=SALONID → client booking mode (no login needed)
   const sParam=getUrlParam('s');
@@ -2009,46 +2016,38 @@ function refreshAll(){
 
 <div class="auth-overlay" id="auth-overlay">
   <div class="auth-card">
-    <div class="auth-brand">
-      <div class="mark">❀</div>
-      <h1 id="auth-title">AGENDA SALÃO</h1>
-      <div class="tag">sistema de agendamentos</div>
-    </div>
+    <a class="auth-marca" href="conheca.html"><img src="logo.svg" alt="" width="40" height="40">Agenda Salão</a>
     <div id="auth-login-panel">
-      <label class="fld">E-mail</label>
-      <input id="al-email" type="email" placeholder="seu@email.com" style="margin-bottom:12px" />
-      <label class="fld">Senha</label>
-      <div style="position:relative;margin-bottom:18px">
-        <input id="al-pw" type="password" placeholder="••••••••" style="margin-bottom:0;width:100%;padding-right:48px" />
-        <button type="button" id="al-pw-eye" aria-label="Mostrar senha" title="Mostrar senha"
-          style="position:absolute;top:50%;right:8px;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:18px;line-height:1;color:var(--muted);padding:6px">👁</button>
+      <h1>Entrar na sua agenda</h1>
+      <p class="auth-sub">Use o e-mail e a senha do seu estabelecimento.</p>
+      <div class="auth-form">
+        <label class="fld" for="al-email">E-mail</label>
+        <input id="al-email" type="email" autocomplete="username" />
+        <label class="fld" for="al-pw">Senha</label>
+        <div class="auth-senha"><input id="al-pw" type="password" autocomplete="current-password" /><button type="button" class="auth-olho" id="al-pw-eye" aria-label="Mostrar senha">Mostrar</button></div>
+        <button class="btn" id="al-go">Entrar</button>
       </div>
-      <button class="btn btn-primary" id="al-go" style="width:100%;margin-bottom:14px">Entrar</button>
-      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <div class="auth-pe">
+        <button class="auth-link" id="al-to-reg">Criar conta grátis</button>
         <button class="auth-link" id="al-forgot">Esqueci minha senha</button>
-        <button class="auth-link" id="al-to-reg">Criar conta gratuita →</button>
       </div>
     </div>
     <div id="auth-reg-panel" style="display:none">
-      <label class="fld">Nome do estabelecimento</label>
-      <input id="ar-nome" placeholder="Ex: Studio Centro" style="margin-bottom:12px" />
-      <label class="fld">E-mail</label>
-      <input id="ar-email" type="email" placeholder="seu@email.com" style="margin-bottom:12px" />
-      <label class="fld">Senha (mín. 6 caracteres)</label>
-      <div style="position:relative;margin-bottom:12px">
-        <input id="ar-pw" type="password" placeholder="••••••••" style="margin-bottom:0;width:100%;padding-right:48px" />
-        <button type="button" id="ar-pw-eye" aria-label="Mostrar senha" title="Mostrar senha"
-          style="position:absolute;top:50%;right:8px;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:18px;line-height:1;color:var(--muted);padding:6px">👁</button>
+      <h1>Criar sua conta</h1>
+      <p class="auth-sub"><span id="ar-dias">14</span> dias grátis, sem cartão.</p>
+      <div class="auth-form">
+        <label class="fld" for="ar-nome">Nome do estabelecimento</label>
+        <input id="ar-nome" autocomplete="organization" placeholder="Ex.: Studio Centro" />
+        <label class="fld" for="ar-email">E-mail</label>
+        <input id="ar-email" type="email" autocomplete="username" />
+        <label class="fld" for="ar-pw">Senha, com 6 caracteres ou mais</label>
+        <div class="auth-senha"><input id="ar-pw" type="password" autocomplete="new-password" /><button type="button" class="auth-olho" id="ar-pw-eye" aria-label="Mostrar senha">Mostrar</button></div>
+        <label class="fld" for="ar-pw2">Repita a senha</label>
+        <div class="auth-senha"><input id="ar-pw2" type="password" autocomplete="new-password" /><button type="button" class="auth-olho" id="ar-pw2-eye" aria-label="Mostrar senha">Mostrar</button></div>
+        <label class="auth-aceite"><input type="checkbox" id="ar-aceite" /> <span>Li e aceito os <a href="termos.html" target="_blank">termos de uso</a> e a <a href="privacidade.html" target="_blank">política de privacidade</a></span></label>
+        <button class="btn" id="ar-go">Criar minha conta</button>
       </div>
-      <label class="fld">Confirmar senha</label>
-      <div style="position:relative;margin-bottom:18px">
-        <input id="ar-pw2" type="password" placeholder="••••••••" style="margin-bottom:0;width:100%;padding-right:48px" />
-        <button type="button" id="ar-pw2-eye" aria-label="Mostrar senha" title="Mostrar senha"
-          style="position:absolute;top:50%;right:8px;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:18px;line-height:1;color:var(--muted);padding:6px">👁</button>
-      </div>
-      <label style="display:flex;gap:9px;align-items:flex-start;font-size:13px;margin-bottom:16px;cursor:pointer"><input type="checkbox" id="ar-aceite" style="width:18px;height:18px;padding:0;flex:none;appearance:auto;-webkit-appearance:auto" /> <span>Li e aceito os <a href="termos.html" target="_blank" style="color:var(--brass)">termos de uso</a> e a <a href="privacidade.html" target="_blank" style="color:var(--brass)">política de privacidade</a></span></label>
-      <button class="btn btn-green" id="ar-go" style="width:100%;margin-bottom:14px">Criar minha conta</button>
-      <button class="auth-link" id="ar-to-login">← Já tenho conta</button>
+      <div class="auth-pe"><button class="auth-link" id="ar-to-login">Já tenho conta</button></div>
     </div>
   </div>
 </div>

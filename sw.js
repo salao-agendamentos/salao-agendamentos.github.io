@@ -1,5 +1,5 @@
 // App instalado: abre mesmo com internet ruim e recebe as notificações.
-const CACHE = 'agenda-v3';
+const CACHE = 'agenda-v4';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
@@ -8,7 +8,7 @@ self.addEventListener('activate', e => e.waitUntil(
 self.addEventListener('fetch', e => {
   if (e.request.mode !== 'navigate') return;
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request, { cache: 'no-cache' }).then(r => {
       if (r.ok) { const c = r.clone(); e.waitUntil(caches.open(CACHE).then(x => x.put(new URL(e.request.url).pathname, c))); }
       return r;
     }).catch(async () => (await caches.match(new URL(e.request.url).pathname)) || Response.error())
