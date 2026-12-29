@@ -7,6 +7,14 @@ on:
     - cron: "*/15 * * * *"
   workflow_dispatch: {}   # permite rodar manualmente pelo botão "Run workflow"
 
+permissions:
+  contents: read
+  actions: write          # só para o passo "Manter o robô ligado"
+
+concurrency:              # evita duas rodadas ao mesmo tempo (lembrete em dobro)
+  group: lembretes
+  cancel-in-progress: false
+
 jobs:
   enviar-lembretes:
     runs-on: ubuntu-latest
@@ -37,3 +45,37 @@ jobs:
           FROM_NAME: ${{ secrets.FROM_NAME }}
           SALON_TZ: America/Sao_Paulo
           LEAD_MINUTES: "60"
+          SITE_URL: ${{ vars.SITE_URL }}
+
+      - name: Assinaturas, Pix e cópia de segurança
+        if: always()
+        run: python rotinas.py
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          MP_ACCESS_TOKEN: ${{ secrets.MP_ACCESS_TOKEN }}   # opcional: liga o Pix automático
+          BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}         # opcional: liga a cópia de segurança
+          SITE_URL: ${{ vars.SITE_URL }}
+          PRECO: "49.90"
+
+      # Healthchecks.io avisa por e-mail quando este sinal para de chegar
+      - name: Sinal de vida
+        if: always()
+        continue-on-error: true
+        env:
+          HC: ${{ secrets.HEALTHCHECK_URL }}
+          FIM: ${{ job.status == 'success' && '/0' || '/fail' }}
+        run: if [ -n "$HC" ]; then curl -fsS -m 10 -o /dev/null "$HC$FIM"; fi
+
+      # O GitHub desliga agendamentos após 60 dias sem atividade em repositório público.
+      # Foi o que parou os lembretes em 29/08/2026. Reativar a cada rodada zera a contagem.
+      - name: Manter o robô ligado
+        if: always()
+        continue-on-error: true
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/reminders.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
