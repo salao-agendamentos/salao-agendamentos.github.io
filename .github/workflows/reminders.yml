@@ -11,10 +11,6 @@ permissions:
   contents: read
   actions: write          # só para o passo "Manter o robô ligado"
 
-concurrency:              # evita duas rodadas ao mesmo tempo (lembrete em dobro)
-  group: lembretes
-  cancel-in-progress: false
-
 jobs:
   enviar-lembretes:
     runs-on: ubuntu-latest
