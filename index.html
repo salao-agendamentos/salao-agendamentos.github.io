@@ -330,6 +330,14 @@
   body.carregando #splash{display:grid;place-items:center;position:fixed;inset:0;z-index:500}
   #splash i{width:38px;height:38px;border-radius:50%;border:3px solid rgba(128,128,128,.25);border-top-color:var(--brass-splash,#8a8a8f);animation:gira .8s linear infinite}
   @keyframes gira{to{transform:rotate(360deg)}}
+  .conta-faixa{display:none;background:var(--surface);border:2px solid var(--brass);border-radius:var(--radius);padding:20px;margin-bottom:18px}
+  .conta-faixa h2{font-size:22px;line-height:1.25;margin-bottom:6px}
+  .conta-faixa p{font-size:15px;margin-bottom:14px;max-width:60ch}
+  .conta-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+  .conta-acoes>*{flex:1 1 230px;justify-content:center}
+  .btn-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;padding:10px 16px;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:11px;font:600 16px 'Jost',sans-serif;cursor:pointer}
+  .btn-google:hover{background:#f3f3f3}.btn-google:disabled{opacity:.6}
+  .ou{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:14px 0}.ou:before,.ou:after{content:'';flex:1;border-top:1px solid var(--line-2)}
   .app-aviso{display:none;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--brass);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:18px;font-size:14px}
   .app-aviso .btn{margin:10px 8px 0 0}
   .meu-ag{border:1px solid var(--line-2);border-radius:11px;padding:12px 14px;margin-bottom:10px;background:var(--surface)}
@@ -385,6 +393,7 @@
 
   <div id="suspended-banner" style="display:none;background:var(--red-dim);border:1px solid var(--red);color:var(--red);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:18px;font-size:14px;text-align:center;font-weight:600"></div>
 
+  <section class="conta-faixa" id="conta-faixa" aria-label="Conta para agendar"></section>
   <div class="app-aviso" id="app-aviso"></div>
   <div class="app-aviso" id="remarca-faixa"></div>
 
@@ -599,7 +608,6 @@
         <div class="day-toggle" id="cfg-days"></div>
         <label class="fld" style="margin-top:18px">Agendamento e lembretes</label>
         <label style="display:flex;gap:9px;align-items:center;font-size:14px;margin-bottom:8px;cursor:pointer"><input type="checkbox" id="cfg-vespera" style="width:18px;height:18px;padding:0;flex:none;appearance:auto;-webkit-appearance:auto" /> Enviar lembrete também na véspera</label>
-        <label style="display:flex;gap:9px;align-items:center;font-size:14px;cursor:pointer"><input type="checkbox" id="cfg-login" style="width:18px;height:18px;padding:0;flex:none;appearance:auto;-webkit-appearance:auto" /> Exigir conta do cliente para agendar (evita horário falso)</label>
         <hr class="div" />
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <button class="btn btn-primary btn-sm" id="cfg-save">Salvar ajustes</button>
@@ -864,7 +872,7 @@ async function saveSettings(){
 let currentUser=null, currentSalonId=null, isOwnerMode=false;
 let agProntos=!CLOUD;        // horários já carregados? (evita mostrar tudo livre antes da hora)
 let nomeNovoSalao='';
-let clienteUser=null;       // cliente logado (opcional)
+let clienteUser=null;       // cliente logado
 let remarcando=null;        // horário que o cliente está trocando
 const avisados=new Set();
 function getUrlParam(p){ return new URLSearchParams(window.location.search).get(p); }
@@ -1063,7 +1071,7 @@ async function initCloud(){
     currentSalonId=sParam; isOwnerMode=false;
     await loadSalonData(); hideAuthOverlay(); applyRole(); refreshAll();
     let primeira=true;
-    fb.onAuthStateChanged(auth,u=>{ clienteUser=u; botaoCliente(); carregaPerfil(); if(primeira){ primeira=false; if(getUrlParam('meus')) (u?meusHorarios():loginCliente(false)); } });
+    fb.onAuthStateChanged(auth,u=>{ clienteUser=u; authLido=true; botaoCliente(); carregaPerfil(); if(primeira){ primeira=false; if(getUrlParam('meus')) (u?meusHorarios():loginCliente(false)); } });
     iniciaApp(); return;
   }
   // Owner mode: require auth
@@ -1250,7 +1258,7 @@ function fmtDay(ds){ const d=parseD(ds); return ds===todayStr()?'hoje':`${DOW[d.
 $('#bk-confirm').onclick=()=>{
   if(bk.slot==null) return;
   if(!isOwnerMode && !remarcando){
-    if(DB.config.exigeLogin && !clienteUser){ toast('Entre ou crie sua conta para confirmar'); loginCliente(false,true); return; }
+    if(!clienteUser){ loginCliente(true); return; }
     if(marcadosAqui().length>=LIMITE_APARELHO){ toast('Você já tem '+LIMITE_APARELHO+' horários marcados. Para marcar mais, fale com o estabelecimento.',true); return; }
   }
   const b=DB.barbeiros.find(x=>x.id===bk.barbeiroId);
@@ -1284,6 +1292,7 @@ $('#bk-confirm').onclick=()=>{
     if(!email){ toast('Informe seu e-mail para receber o lembrete',true); $('#m-email').focus(); return; }
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast('E-mail inválido. Confira e tente de novo.',true); $('#m-email').focus(); return; }
     const tel=$('#m-tel').value.trim();
+    if(!tel && !isOwnerMode){ toast('Informe seu WhatsApp',true); $('#m-tel').focus(); return; }
     if(tel && tel.replace(/\D/g,'').length<10){ toast('Telefone incompleto. Informe com DDD.',true); $('#m-tel').focus(); return; }
     go.disabled=true; go.textContent='Reservando…';
     if(tel) Store.set('cli_tel',tel);
@@ -1349,9 +1358,9 @@ function mostraConfirmacao(a){
     <p style="font-size:12px;color:var(--muted);margin-top:12px;text-align:center">${a.clienteUid?'Para ver, remarcar ou cancelar, toque em “Meus horários”.':'Para remarcar ou cancelar, fale com o estabelecimento.'}</p>`);
 }
 
-/* ===================== CONTA DO CLIENTE (opcional) ===================== */
+/* ===================== CONTA DO CLIENTE (obrigatória para agendar) ===================== */
 // Nome e WhatsApp do cliente: ficam na conta dele e valem em qualquer aparelho e estabelecimento
-let cliPerfil=null;
+let cliPerfil=null, authLido=false;
 const telOk=t=>{ const n=t.replace(/\D/g,'').length; return n>=10&&n<=13; };
 async function gravaPerfil(){ await fb.setDoc(fb.doc(fb.db,'clientes',clienteUser.uid),{nome:cliPerfil.nome,tel:cliPerfil.tel}); }
 async function salvaPerfil(nome,tel){
@@ -1366,33 +1375,72 @@ async function carregaPerfil(){
   if(clienteUser?.uid===id&&!cliPerfil&&local?.uid===id){ cliPerfil={nome:local.nome,tel:local.tel}; gravaPerfil().catch(()=>{}); }
 }
 function saiuCliente(){ clienteUser=null; cliPerfil=null; Store.set('cli_perfil',null); Store.set('cli_tel',''); closeModal(); botaoCliente(); }
-function meusDados(){
-  openModal('Meus dados',`<label class="fld" for="d-nome">Seu nome</label><input id="d-nome" maxlength="80" autocomplete="name" value="${esc(cliPerfil?.nome||clienteUser.displayName||'')}" style="margin-bottom:12px" />
+function meusDados(depois){
+  openModal(depois?'Falta só o seu WhatsApp':'Meus dados',`${depois?'<p style="color:var(--muted);font-size:14px;margin-bottom:14px">O estabelecimento usa para falar com você sobre o horário. É só desta vez.</p>':''}<label class="fld" for="d-nome">Seu nome</label><input id="d-nome" maxlength="80" autocomplete="name" value="${esc(cliPerfil?.nome||clienteUser.displayName||'')}" style="margin-bottom:12px" />
     <label class="fld" for="d-tel">WhatsApp</label><input id="d-tel" type="tel" maxlength="20" autocomplete="tel" placeholder="(00) 90000-0000" value="${esc(cliPerfil?.tel||'')}" style="margin-bottom:16px" />
-    <button class="btn btn-green" id="d-go" style="width:100%;justify-content:center">Salvar</button>`);
+    <button class="btn btn-green" id="d-go" style="width:100%;justify-content:center">${depois?'Continuar':'Salvar'}</button>`);
+  if(depois&&clienteUser.displayName) setTimeout(()=>$('#d-tel')?.focus(),50);
   $('#d-go').onclick=async()=>{
     const nome=$('#d-nome').value.trim(), tel=$('#d-tel').value.trim();
     if(!nome){ toast('Informe seu nome',true); return; }
     if(!telOk(tel)){ toast('WhatsApp incompleto. Informe com DDD.',true); return; }
-    $('#d-go').disabled=true; await salvaPerfil(nome,tel); toast('Dados salvos ✓'); meusHorarios();
+    $('#d-go').disabled=true; await salvaPerfil(nome,tel); if(depois){ closeModal(); depois(); } else { toast('Dados salvos ✓'); meusHorarios(); }
   };
 }
 function botaoCliente(){
   const btn=$('#auth-btn'); btn.style.display='';
-  btn.textContent=clienteUser?'👤 Meus horários':'👤 Entrar';
+  faixaConta();
+  btn.textContent=clienteUser?'👤 Meus horários':'👤 Entrar ou criar conta';
   btn.onclick=clienteUser?meusHorarios:()=>loginCliente(false);
 }
-function loginCliente(criar,obrigatorio){
+// O Google recusa login dentro do Instagram/Facebook/WhatsApp: lá só aparece a opção por e-mail
+const dentroDeApp=()=>/Instagram|FBAN|FBAV|FB_IAB|WhatsApp|; wv\)/.test(navigator.userAgent);
+const botaoGoogle=()=>dentroDeApp()?'':`<button class="btn-google" data-google><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"/><path fill="#FBBC05" d="M3.964 10.71c-.18-.54-.282-1.117-.282-1.71s.102-1.17.282-1.71V4.958H.957C.347 6.173 0 7.548 0 9s.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/></svg>Continuar com o Google</button>`;
+function ligaGoogle(el){ const b=el.querySelector('[data-google]'); if(b) b.onclick=()=>entraGoogle(b); }
+async function entraGoogle(b){
+  b.disabled=true;
+  try{
+    const p=new fb.GoogleAuthProvider(); p.setCustomParameters({prompt:'select_account'});
+    clienteUser=(await fb.signInWithPopup(fb.auth,p)).user;
+  }catch(e){
+    b.disabled=false; const c=e.code||''; console.warn('google',c||e);
+    if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request') return;
+    toast(c==='auth/popup-blocked'?'O navegador bloqueou a janela do Google. Permita pop-ups ou use seu e-mail.':c==='auth/network-request-failed'?'Sem conexão':'Não foi possível entrar com o Google. Use seu e-mail.',true); return;
+  }
+  b.disabled=false; await carregaPerfil(); entrou();
+}
+// Depois de entrar: se faltar o WhatsApp, pede uma vez; se já havia horário escolhido, vai direto para a confirmação
+function entrou(){
+  closeModal(); botaoCliente();
+  const segue=()=>{ if(bk.slot!=null) $('#bk-confirm').click(); else if(getUrlParam('meus')) meusHorarios(); else closeModal(); };
+  if(cliPerfil?.nome&&telOk(cliPerfil.tel||'')){ toast('Boas-vindas!'); segue(); } else meusDados(segue);
+}
+function faixaConta(){
+  const f=$('#conta-faixa'), ver=!isOwnerMode&&!!currentSalonId&&authLido&&!clienteUser&&DB.ativo!==false;
+  f.style.display=ver?'block':'none';
+  $('#bk-confirm').textContent=ver?'Entrar e confirmar':'Confirmar horário';
+  if(!ver){ f.innerHTML=''; return; }
+  if(f.innerHTML) return;
+  f.innerHTML=`<h2>Para agendar, crie sua conta grátis</h2>
+    <p>É uma vez só e leva menos de um minuto. Depois, você marca, remarca e cancela sem digitar seus dados de novo.</p>
+    <div class="conta-acoes">${botaoGoogle()}<button class="btn btn-green" id="cf-criar">Criar conta com e-mail</button></div>
+    <button class="auth-link" id="cf-entrar">Já tenho conta: entrar</button>`;
+  ligaGoogle(f); $('#cf-criar').onclick=()=>loginCliente(true); $('#cf-entrar').onclick=()=>loginCliente(false);
+}
+function loginCliente(criar){
   openModal(criar?'Criar minha conta':'Entrar',`
-    <p style="color:var(--muted);font-size:14px;margin-bottom:14px">${criar?'Com a conta você vê e cancela seus horários e não precisa digitar seus dados de novo.':obrigatorio?'Este estabelecimento pede uma conta para confirmar o horário.':'A conta é opcional: você também pode agendar sem entrar.'}</p>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:14px">${bk.slot!=null?'Falta só isso para confirmar seu horário.':criar?'Grátis. Você preenche uma vez e usa sempre que for agendar.':'Entre para agendar e ver seus horários.'}</p>
+    ${dentroDeApp()?'':botaoGoogle()+'<div class="ou">ou com seu e-mail</div>'}
     ${criar?'<label class="fld" for="c-nome">Seu nome</label><input id="c-nome" maxlength="80" autocomplete="name" style="margin-bottom:12px" /><label class="fld" for="c-tel">WhatsApp</label><input id="c-tel" type="tel" maxlength="20" autocomplete="tel" placeholder="(00) 90000-0000" style="margin-bottom:12px" />':''}
     <label class="fld" for="c-email">E-mail</label><input id="c-email" type="email" autocomplete="email" style="margin-bottom:12px" />
     <label class="fld" for="c-pw">Senha${criar?' (mín. 6 caracteres)':''}</label><input id="c-pw" type="password" autocomplete="${criar?'new-password':'current-password'}" style="margin-bottom:16px" />
     <button class="btn btn-green" id="c-go" style="width:100%;justify-content:center;margin-bottom:14px">${criar?'Criar conta':'Entrar'}</button>
     <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
       ${criar?'':'<button class="auth-link" id="c-esq">Esqueci minha senha</button>'}
-      <button class="auth-link" id="c-troca">${criar?'← Já tenho conta':'Criar conta →'}</button></div>`);
-  $('#c-troca').onclick=()=>loginCliente(!criar,obrigatorio);
+      <button class="auth-link" id="c-troca">${criar?'Já tenho conta':'Criar conta grátis'}</button></div>
+    <p style="font-size:11.5px;color:var(--muted);margin-top:12px">Ao continuar, você aceita os <a href="termos.html" target="_blank" style="color:inherit">termos de uso</a> e a <a href="privacidade.html" target="_blank" style="color:inherit">política de privacidade</a>.</p>`);
+  ligaGoogle($('#modal-body'));
+  $('#c-troca').onclick=()=>loginCliente(!criar);
   if(!criar) $('#c-esq').onclick=async()=>{
     const em=$('#c-email').value.trim(); if(!em){ toast('Digite seu e-mail primeiro',true); return; }
     try{ await fb.sendPasswordResetEmail(fb.auth,em); toast('Se houver conta com esse e-mail, o link foi enviado ✓'); }catch(e){ toast('Não foi possível enviar agora',true); }
@@ -1407,12 +1455,11 @@ function loginCliente(criar,obrigatorio){
     try{
       if(criar){ const c=await fb.createUserWithEmailAndPassword(fb.auth,em,pw); await fb.updateProfile(c.user,{displayName:nome}); clienteUser=fb.auth.currentUser||c.user; await salvaPerfil(nome,tel); }
       else { clienteUser=(await fb.signInWithEmailAndPassword(fb.auth,em,pw)).user; await carregaPerfil(); }
-      closeModal(); botaoCliente(); toast(criar?'Conta criada ✓':'Boas-vindas!');
-      if(bk.slot!=null) $('#bk-confirm').click(); else if(getUrlParam('meus')) meusHorarios();
+      entrou();
     }catch(e){
       go.disabled=false; const c=e.code||'';
-      toast(c==='auth/email-already-in-use'?'Esse e-mail já tem conta. Use "Já tenho conta".':c==='auth/invalid-email'?'E-mail inválido':c==='auth/weak-password'?'Senha muito fraca'
-        :c==='auth/too-many-requests'?'Muitas tentativas. Aguarde alguns minutos.':c==='auth/network-request-failed'?'Sem conexão':criar?'Não foi possível criar a conta':'E-mail ou senha incorretos',true);
+      toast(c==='auth/email-already-in-use'?'Esse e-mail já tem conta. Use "Já tenho conta" ou entre com o Google.':c==='auth/invalid-email'?'E-mail inválido':c==='auth/weak-password'?'Senha muito fraca'
+        :c==='auth/too-many-requests'?'Muitas tentativas. Aguarde alguns minutos.':c==='auth/network-request-failed'?'Sem conexão':criar?'Não foi possível criar a conta':'E-mail ou senha incorretos. Se você entrou com o Google antes, use o Google.',true);
     }
   };
 }
@@ -1496,7 +1543,7 @@ function avisoApp(){
   const ua=navigator.userAgent, movel=/Android|iPhone|iPad|iPod/.test(ua)||ehIOS();
   // Fica até a pessoa instalar. O × só recolhe nesta visita.
   if(!movel||instalado()||Store.get('app_instalado')||avisoFechado){ el.style.display='none'; return; }
-  const dentro=/Instagram|FBAN|FBAV|FB_IAB|WhatsApp|; wv\)/.test(ua);   // aberto dentro do Instagram/Facebook/WhatsApp
+  const dentro=dentroDeApp();   // aberto dentro do Instagram/Facebook/WhatsApp
   const lembra=VAPID_KEY?'Agende com um toque e receba os lembretes por e-mail e por notificação no celular.':'Agende com um toque, direto da tela do celular. Os lembretes chegam no seu e-mail.';
   const ios=ehIOS(), jaTem='<button class="btn btn-ghost btn-sm" id="aa-ja">Já instalei</button>';
   let passos, botao=jaTem;
@@ -1915,7 +1962,7 @@ function renderFormAjustes(){
   $('#cfg-open').value=DB.config.open; $('#cfg-close').value=DB.config.close;
   $('#cfg-lunch-i').value=DB.config.lunchI; $('#cfg-lunch-f').value=DB.config.lunchF;
   $('#cfg-slot').value=DB.config.slot;
-  $('#cfg-vespera').checked=DB.config.lembreteVespera!==false; $('#cfg-login').checked=!!DB.config.exigeLogin;
+  $('#cfg-vespera').checked=DB.config.lembreteVespera!==false;
   $('#cfg-nome-salao').value=DB.config.nomeSalao||'';
   $('#cfg-tema').value=DB.config.tema||'salao';
   const temaBase = (THEMES[DB.config.tema]||THEMES.salao)['--brass'];
@@ -1944,7 +1991,7 @@ $('#cfg-save').onclick=async()=>{
   DB.config.open=$('#cfg-open').value; DB.config.close=$('#cfg-close').value;
   DB.config.lunchI=$('#cfg-lunch-i').value; DB.config.lunchF=$('#cfg-lunch-f').value;
   DB.config.slot=+$('#cfg-slot').value;
-  DB.config.lembreteVespera=$('#cfg-vespera').checked; DB.config.exigeLogin=$('#cfg-login').checked;
+  DB.config.lembreteVespera=$('#cfg-vespera').checked;
   DB.config.nomeSalao=$('#cfg-nome-salao').value.trim();
   DB.config.endereco=$('#cfg-endereco').value.trim();
   DB.config.tema=$('#cfg-tema').value;
@@ -1980,7 +2027,7 @@ function applyRole(){
   const btn=$('#auth-btn');
   if(isOwnerMode){ btn.innerHTML='🔓 Sair'; btn.onclick=doLogout; }
   else if(!getUrlParam('s')){ btn.innerHTML='🔑 Entrar'; btn.onclick=()=>{ if(CLOUD) showAuthOverlay(); }; }
-  else botaoCliente();                  // página do cliente: login opcional
+  else botaoCliente();                  // página do cliente
   if(!isOwnerMode) goTab('cliente');
 }
 function goTab(name){
