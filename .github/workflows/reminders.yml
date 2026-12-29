@@ -56,7 +56,6 @@ jobs:
           MP_ACCESS_TOKEN: ${{ secrets.MP_ACCESS_TOKEN }}   # opcional: liga o Pix automático
           BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}         # opcional: liga a cópia de segurança
           SITE_URL: ${{ vars.SITE_URL }}
-          PRECO: "49.90"
 
       # Healthchecks.io avisa por e-mail quando este sinal para de chegar
       - name: Sinal de vida
